@@ -77,4 +77,35 @@ class Quiz extends Model
     {
         return $this->hasMany(QuizRun::class);
     }
+
+    public function isPublished(): bool
+    {
+        return $this->status === QuizStatus::Published;
+    }
+
+    public function isCreatedBy(?User $user): bool
+    {
+        return $user !== null && $user->id === $this->user_id;
+    }
+
+    /** Published quizzes are playable by anyone; drafts and unpublished ones only by their creator. */
+    public function isPlayableBy(?User $user): bool
+    {
+        return $this->isPublished() || $this->isCreatedBy($user);
+    }
+
+    public function hasEnoughRuns(): bool
+    {
+        return $this->runs_count >= config('quiz.min_counted_runs');
+    }
+
+    public function passRate(): ?float
+    {
+        return $this->hasEnoughRuns() ? $this->passes_count / $this->runs_count : null;
+    }
+
+    public function avgReached(): ?float
+    {
+        return $this->hasEnoughRuns() ? $this->reached_sum / $this->runs_count : null;
+    }
 }
