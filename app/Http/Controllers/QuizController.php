@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\QuizStatus;
 use App\Models\Quiz;
 use App\Models\QuizUserStat;
+use App\Models\QuizVote;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -34,6 +35,7 @@ class QuizController extends Controller
                 'title' => $quiz->title,
                 'description' => $quiz->description,
                 'mode' => $quiz->mode->value,
+                'is_listed' => $quiz->is_listed,
                 'status' => $quiz->status->value,
                 'seconds_per_question' => $quiz->seconds_per_question,
                 'question_count' => $quiz->questions_count,
@@ -46,6 +48,9 @@ class QuizController extends Controller
                 : null,
             'myStats' => $myStats,
             'isCreator' => $isCreator,
+            // Voting is for signed-in users, on published listed quizzes they did not create.
+            'canVote' => $quiz->isPublished() && $quiz->is_listed && ! $isCreator,
+            'hasVoted' => $user !== null && QuizVote::query()->where(['user_id' => $user->id, 'quiz_id' => $quiz->id])->exists(),
         ]);
     }
 }

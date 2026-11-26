@@ -1,16 +1,20 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
+import { Head, router, usePage } from '@inertiajs/vue3';
 import { useEventListener, useMediaQuery } from '@vueuse/core';
 import { computed, watch } from 'vue';
 import GameBoard from '@/components/game/GameBoard.vue';
 import ModeBadge from '@/components/game/ModeBadge.vue';
 import { useGame } from '@/composables/useGame';
+import { redirect as googleSignIn } from '@/routes/auth/google';
+import { vote } from '@/routes/quizzes';
+import type { QuizMode } from '@/types';
 
 type Quiz = {
     ulid: string;
     title: string;
     description: string | null;
-    mode: 'strict' | 'casual';
+    mode: QuizMode;
+    is_listed: boolean;
     status: string;
     seconds_per_question: number;
     question_count: number;
@@ -24,7 +28,12 @@ const props = defineProps<{
     stats: { pass_rate: number; avg_reached: number } | null;
     myStats: { attempts: number; best_reached: number; passed: boolean } | null;
     isCreator: boolean;
+    canVote: boolean;
+    hasVoted: boolean;
 }>();
+
+const page = usePage();
+const signedIn = computed(() => page.props.auth.user !== null);
 
 const game = useGame(props.quiz.ulid, props.quiz.mode);
 const {
@@ -82,6 +91,14 @@ watch(phase, (now) => {
     }
 });
 
+function toggleVote(): void {
+    router.post(
+        vote.url(props.quiz.ulid),
+        {},
+        { preserveScroll: true, only: ['quiz', 'hasVoted'] },
+    );
+}
+
 function percent(value: number): string {
     return `${Math.round(value * 100)}%`;
 }
@@ -99,6 +116,11 @@ function percent(value: number): string {
                     class="rounded-full bg-muted px-2 py-0.5 text-xs"
                     >{{ quiz.status }} · test play</span
                 >
+                <span
+                    v-else-if="!quiz.is_listed"
+                    class="rounded-full bg-muted px-2 py-0.5 text-xs"
+                    >Unlisted</span
+                >
             </div>
             <h1 class="text-3xl font-bold tracking-tight">{{ quiz.title }}</h1>
             <p v-if="quiz.description" class="text-muted-foreground">
@@ -114,11 +136,36 @@ function percent(value: number): string {
                 />
                 <span>{{ quiz.creator.name }}</span>
             </div>
-            <p class="text-sm text-muted-foreground">
-                {{ quiz.question_count }} questions ·
-                {{ quiz.seconds_per_question }}s per question ·
-                {{ quiz.upvotes_count }} upvotes · {{ quiz.runs_count }} plays
-            </p>
+            <div
+                class="flex flex-wrap items-center gap-3 text-sm text-muted-foreground"
+            >
+                <span>{{ quiz.question_count }} questions</span>
+                <span>{{ quiz.seconds_per_question }}s per question</span>
+                <span>{{ quiz.runs_count }} plays</span>
+                <template v-if="canVote">
+                    <button
+                        v-if="signedIn"
+                        type="button"
+                        class="rounded-full border px-3 py-1 font-medium"
+                        :class="
+                            hasVoted &&
+                            'border-primary bg-primary text-primary-foreground'
+                        "
+                        :aria-pressed="hasVoted"
+                        @click="toggleVote"
+                    >
+                        ▲ {{ quiz.upvotes_count }}
+                    </button>
+                    <a
+                        v-else
+                        :href="googleSignIn.url()"
+                        class="rounded-full border px-3 py-1 font-medium"
+                        title="Sign in with Google to vote"
+                        >▲ {{ quiz.upvotes_count }}</a
+                    >
+                </template>
+                <span v-else>▲ {{ quiz.upvotes_count }}</span>
+            </div>
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2">

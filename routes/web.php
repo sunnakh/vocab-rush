@@ -5,6 +5,7 @@ use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\QuizController;
 use App\Http\Controllers\RunController;
 use App\Http\Controllers\StudioController;
+use App\Http\Controllers\VoteController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', ExploreController::class)->name('home');
@@ -14,6 +15,7 @@ Route::get('auth/google/callback', [GoogleAuthController::class, 'callback'])->n
 Route::post('logout', [GoogleAuthController::class, 'logout'])->middleware('auth')->name('logout');
 
 Route::get('q/{quiz}', [QuizController::class, 'show'])->name('quizzes.show');
+Route::post('q/{quiz}/vote', VoteController::class)->middleware(['auth', 'throttle:vote'])->name('quizzes.vote');
 Route::post('q/{quiz}/runs', [RunController::class, 'store'])->middleware('throttle:start-run')->name('runs.store');
 Route::post('runs/{run}/answers', [RunController::class, 'answer'])->name('runs.answer');
 Route::post('runs/{run}/submit', [RunController::class, 'submit'])->name('runs.submit');

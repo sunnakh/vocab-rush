@@ -10,6 +10,7 @@ return [
 
     'rate_limits' => [
         'start_run_per_minute' => 30,
+        'vote_per_minute' => 30,
     ],
 
 ];

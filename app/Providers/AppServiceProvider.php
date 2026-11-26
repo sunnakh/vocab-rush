@@ -46,6 +46,9 @@ class AppServiceProvider extends ServiceProvider
                     Limit::perMinute($perMinute)->by('ip:'.$request->ip()),
                 ];
         });
+
+        RateLimiter::for('vote', fn (Request $request) => Limit::perMinute((int) config('quiz.rate_limits.vote_per_minute'))
+            ->by('user:'.$request->user()?->id));
     }
 
     /**
