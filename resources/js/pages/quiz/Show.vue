@@ -2,6 +2,7 @@
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { useEventListener, useMediaQuery } from '@vueuse/core';
 import { computed, watch } from 'vue';
+import Confetti from '@/components/game/Confetti.vue';
 import GameBoard from '@/components/game/GameBoard.vue';
 import ModeBadge from '@/components/game/ModeBadge.vue';
 import QuizCardItem from '@/components/game/QuizCardItem.vue';
@@ -303,6 +304,7 @@ function percent(value: number): string {
 
         <div v-else-if="result" class="space-y-6 text-center">
             <template v-if="passed">
+                <Confetti />
                 <p class="text-5xl font-black">
                     Perfect! {{ result.total }}/{{ result.total }}
                 </p>
