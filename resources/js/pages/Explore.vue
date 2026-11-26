@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
 import QuizCardItem from '@/components/game/QuizCardItem.vue';
+import CreatorCallout from '@/components/landing/CreatorCallout.vue';
+import HeroDemo from '@/components/landing/HeroDemo.vue';
+import HowItWorks from '@/components/landing/HowItWorks.vue';
 import { computed } from 'vue';
 import { home } from '@/routes';
 import { show as quizShow } from '@/routes/quizzes';
@@ -19,21 +22,6 @@ const props = defineProps<{
 const showHero = computed(
     () => !props.filters.search && props.quizzes.current_page === 1,
 );
-
-const HERO_KEYS = [
-    { key: 'W', slot: 'col-start-2 row-start-1', tone: 'bg-key-w text-white' },
-    {
-        key: 'A',
-        slot: 'col-start-1 row-start-2',
-        tone: 'bg-key-a text-[#17151f]',
-    },
-    {
-        key: 'S',
-        slot: 'col-start-2 row-start-2',
-        tone: 'bg-key-s text-[#17151f]',
-    },
-    { key: 'D', slot: 'col-start-3 row-start-2', tone: 'bg-key-d text-white' },
-];
 
 const sorts = [
     ['popular', 'Popular'],
@@ -93,18 +81,7 @@ function apply(change: Partial<Filters>): void {
                     >
                 </div>
             </div>
-            <div
-                class="ml-auto hidden shrink-0 grid-cols-[repeat(3,4rem)] grid-rows-[repeat(2,4rem)] gap-2.5 md:grid"
-                aria-hidden="true"
-            >
-                <span
-                    v-for="k in HERO_KEYS"
-                    :key="k.key"
-                    class="grid place-items-center rounded-2xl font-mono text-2xl font-medium"
-                    :class="[k.slot, k.tone]"
-                    >{{ k.key }}</span
-                >
-            </div>
+            <HeroDemo class="ml-auto hidden xl:flex" />
         </section>
 
         <header v-if="!filters.search" class="space-y-2">
@@ -220,5 +197,10 @@ function apply(change: Partial<Filters>): void {
                 /></Link>
             </template>
         </nav>
+
+        <template v-if="showHero">
+            <HowItWorks class="pt-6" />
+            <CreatorCallout />
+        </template>
     </div>
 </template>

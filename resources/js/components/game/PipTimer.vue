@@ -8,6 +8,8 @@ import { computed } from 'vue';
 const props = defineProps<{
     remainingMs: number;
     totalMs: number;
+    /** Light pips for a dark panel. */
+    inverse?: boolean;
 }>();
 
 const pips = computed(() =>
@@ -31,11 +33,15 @@ const urgent = computed(
         <span
             v-for="(fill, i) in pips"
             :key="i"
-            class="h-3 max-w-11 flex-1 overflow-hidden rounded-full bg-border sm:h-3.5"
+            class="h-3 max-w-11 flex-1 overflow-hidden rounded-full sm:h-3.5"
+            :class="inverse ? 'bg-white/15' : 'bg-border'"
         >
             <span
-                class="block h-full rounded-full bg-foreground"
-                :class="{ blink: urgent && fill > 0 && fill < 1 }"
+                class="block h-full rounded-full"
+                :class="[
+                    inverse ? 'bg-white' : 'bg-foreground',
+                    { blink: urgent && fill > 0 && fill < 1 },
+                ]"
                 :style="{ width: `${fill * 100}%` }"
             />
         </span>
