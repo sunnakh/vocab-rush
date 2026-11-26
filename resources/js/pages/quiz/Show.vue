@@ -3,6 +3,7 @@ import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { useEventListener, useMediaQuery } from '@vueuse/core';
 import { computed, onUnmounted, ref, watch } from 'vue';
 import Confetti from '@/components/game/Confetti.vue';
+import CreatorRow from '@/components/game/CreatorRow.vue';
 import GameBoard from '@/components/game/GameBoard.vue';
 import ModeBadge from '@/components/game/ModeBadge.vue';
 import PipTimer from '@/components/game/PipTimer.vue';
@@ -14,7 +15,7 @@ import { count } from '@/lib/utils';
 import { redirect as googleSignIn } from '@/routes/auth/google';
 import { vote } from '@/routes/quizzes';
 import { index as studio } from '@/routes/studio';
-import type { QuizCard, QuizMode } from '@/types';
+import type { QuizCard, QuizCreator, QuizMode } from '@/types';
 
 type Quiz = {
     ulid: string;
@@ -27,7 +28,7 @@ type Quiz = {
     question_count: number;
     upvotes_count: number;
     runs_count: number;
-    creator: { name: string; avatar_url: string | null };
+    creator: QuizCreator;
 };
 
 const props = defineProps<{
@@ -177,14 +178,7 @@ function percent(value: number): string {
                 {{ quiz.description }}
             </p>
             <p class="flex flex-wrap items-center gap-2 text-sm">
-                <img
-                    v-if="quiz.creator.avatar_url"
-                    :src="quiz.creator.avatar_url"
-                    alt=""
-                    class="size-6 rounded-full"
-                    referrerpolicy="no-referrer"
-                />
-                <span>by {{ quiz.creator.name }}</span>
+                <CreatorRow :creator="quiz.creator" />
                 <Link
                     v-if="isCreator"
                     :href="studio.url()"

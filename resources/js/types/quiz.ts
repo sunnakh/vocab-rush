@@ -1,5 +1,12 @@
 export type QuizMode = 'strict' | 'casual';
 
+/** `official` marks the seeded demo quizzes, shown as Vocab Rush. */
+export type QuizCreator = {
+    name: string;
+    avatar_url: string | null;
+    official: boolean;
+};
+
 export type QuizCard = {
     ulid: string;
     title: string;
@@ -8,7 +15,7 @@ export type QuizCard = {
     seconds_per_question: number;
     upvotes_count: number;
     runs_count: number;
-    creator: { name: string; avatar_url: string | null };
+    creator: QuizCreator;
 };
 
 export type RecentPlay = {
