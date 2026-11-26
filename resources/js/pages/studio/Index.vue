@@ -10,6 +10,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { count } from '@/lib/utils';
 import { show as quizShow } from '@/routes/quizzes';
 import type { QuizMode } from '@/types';
 
@@ -55,96 +56,112 @@ function destroy(quiz: StudioQuiz): void {
 <template>
     <Head title="Creator Studio" />
 
-    <div class="space-y-6">
-        <div class="flex items-center justify-between">
-            <h1 class="text-2xl font-bold">My quizzes</h1>
-            <Link
-                :href="Studio.create.url()"
-                class="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+    <div class="space-y-8">
+        <header class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+                <h1 class="font-display text-4xl">Your quizzes</h1>
+                <p class="mt-1 text-muted-foreground">
+                    Drafts can be edited and test-played. Published quizzes are
+                    locked.
+                </p>
+            </div>
+            <Link :href="Studio.create.url()" class="btn btn-primary"
                 >New quiz</Link
             >
-        </div>
+        </header>
 
         <div
             v-if="errors.length"
-            class="rounded-lg border border-rose-300 bg-rose-50 p-3 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-300"
+            class="rounded-2xl bg-danger-soft px-5 py-4 text-destructive"
+            role="alert"
         >
-            <p class="font-semibold">This quiz can't be published yet:</p>
-            <ul class="mt-1 list-disc pl-5">
+            <p class="font-bold">This quiz can't be published yet:</p>
+            <ul class="mt-1 list-disc pl-5 text-sm">
                 <li v-for="error in errors" :key="error">{{ error }}</li>
             </ul>
         </div>
 
-        <p
+        <div
             v-if="quizzes.length === 0"
-            class="py-12 text-center text-muted-foreground"
+            class="max-w-md rounded-2xl border-2 border-dashed p-8"
         >
-            You haven't made a quiz yet.
-        </p>
+            <p class="font-display text-2xl">No quizzes yet</p>
+            <p class="mt-2 text-muted-foreground">
+                Start with a few words you know well. You need 5 to publish.
+            </p>
+        </div>
 
-        <ul v-else class="divide-y rounded-xl border">
+        <ul v-else class="space-y-3">
             <li
                 v-for="quiz in quizzes"
                 :key="quiz.ulid"
-                class="flex flex-wrap items-center gap-3 p-4"
+                class="flex flex-col gap-4 rounded-2xl border-2 bg-card p-5 sm:flex-row sm:items-center sm:gap-6"
             >
-                <div class="min-w-0 flex-1">
-                    <p class="truncate font-medium">{{ quiz.title }}</p>
-                    <p
-                        class="mt-1 flex items-center gap-2 text-xs text-muted-foreground"
-                    >
+                <div class="min-w-0 space-y-2 sm:flex-1">
+                    <p class="font-display text-xl">{{ quiz.title }}</p>
+                    <p class="flex flex-wrap items-center gap-1.5 text-sm">
                         <ModeBadge :mode="quiz.mode" />
-                        <span class="capitalize">{{ quiz.status }}</span>
-                        <span v-if="quiz.status === 'published'">
-                            · {{ quiz.is_listed ? 'Listed' : 'Unlisted' }}</span
+                        <span
+                            class="chip font-bold"
+                            :class="{
+                                'bg-key-a text-[#17151f]':
+                                    quiz.status === 'draft',
+                                'bg-success text-background':
+                                    quiz.status === 'published',
+                            }"
+                            >{{
+                                {
+                                    draft: 'Draft',
+                                    published: quiz.is_listed
+                                        ? 'Published'
+                                        : 'Published, unlisted',
+                                    unpublished: 'Unpublished',
+                                }[quiz.status]
+                            }}</span
                         >
-                        · {{ quiz.question_count }} questions ·
-                        {{ quiz.runs_count }} plays
+                        <span class="chip">{{
+                            count(quiz.question_count, 'word')
+                        }}</span>
+                        <span v-if="quiz.status !== 'draft'" class="chip">{{
+                            count(quiz.runs_count, 'play')
+                        }}</span>
                     </p>
                 </div>
 
                 <div class="flex flex-wrap gap-2 text-sm">
                     <template v-if="quiz.status === 'draft'">
-                        <Link
-                            :href="Studio.edit.url(quiz.ulid)"
-                            class="rounded border px-3 py-1"
+                        <Link :href="Studio.edit.url(quiz.ulid)" class="btn"
                             >Edit</Link
                         >
-                        <Link
-                            :href="quizShow.url(quiz.ulid)"
-                            class="rounded border px-3 py-1"
+                        <Link :href="quizShow.url(quiz.ulid)" class="btn"
                             >Test play</Link
                         >
                         <button
                             type="button"
-                            class="rounded border px-3 py-1"
+                            class="btn btn-primary"
                             @click="publishing = quiz"
                         >
                             Publish
                         </button>
                         <button
                             type="button"
-                            class="rounded border px-3 py-1 text-rose-600"
+                            class="btn btn-danger"
                             @click="destroy(quiz)"
                         >
                             Delete
                         </button>
                     </template>
                     <template v-else>
-                        <Link
-                            :href="quizShow.url(quiz.ulid)"
-                            class="rounded border px-3 py-1"
+                        <Link :href="quizShow.url(quiz.ulid)" class="btn"
                             >View</Link
                         >
-                        <Link
-                            :href="Studio.stats.url(quiz.ulid)"
-                            class="rounded border px-3 py-1"
+                        <Link :href="Studio.stats.url(quiz.ulid)" class="btn"
                             >Stats</Link
                         >
                         <button
                             v-if="quiz.status === 'published'"
                             type="button"
-                            class="rounded border px-3 py-1"
+                            class="btn"
                             @click="post(Studio.unpublish.url(quiz.ulid))"
                         >
                             Unpublish
@@ -152,14 +169,14 @@ function destroy(quiz: StudioQuiz): void {
                         <button
                             v-else
                             type="button"
-                            class="rounded border px-3 py-1"
+                            class="btn"
                             @click="publishing = quiz"
                         >
                             Publish again
                         </button>
                         <button
                             type="button"
-                            class="rounded border px-3 py-1"
+                            class="btn"
                             @click="post(Studio.duplicate.url(quiz.ulid))"
                         >
                             Duplicate
@@ -176,7 +193,9 @@ function destroy(quiz: StudioQuiz): void {
     >
         <DialogContent>
             <DialogHeader>
-                <DialogTitle>Publish “{{ publishing?.title }}”</DialogTitle>
+                <DialogTitle class="font-display text-2xl"
+                    >Publish “{{ publishing?.title }}”</DialogTitle
+                >
                 <DialogDescription>
                     Published quizzes can't be edited. To change one later,
                     duplicate it as a new draft.
@@ -185,23 +204,23 @@ function destroy(quiz: StudioQuiz): void {
             <div class="grid gap-3 sm:grid-cols-2">
                 <button
                     type="button"
-                    class="rounded-lg border p-4 text-left hover:border-primary"
+                    class="btn flex-col items-start justify-start gap-1 rounded-2xl p-4 text-left"
                     @click="publish(true)"
                 >
-                    <p class="font-semibold">Listed</p>
-                    <p class="text-sm text-muted-foreground">
-                        Shown on Explore.
-                    </p>
+                    <span class="font-display text-lg">Listed</span>
+                    <span class="text-sm font-normal text-muted-foreground"
+                        >Anyone can find it on Explore.</span
+                    >
                 </button>
                 <button
                     type="button"
-                    class="rounded-lg border p-4 text-left hover:border-primary"
+                    class="btn flex-col items-start justify-start gap-1 rounded-2xl p-4 text-left"
                     @click="publish(false)"
                 >
-                    <p class="font-semibold">Unlisted</p>
-                    <p class="text-sm text-muted-foreground">
-                        Only people with the link can play.
-                    </p>
+                    <span class="font-display text-lg">Unlisted</span>
+                    <span class="text-sm font-normal text-muted-foreground"
+                        >Only people with the link can play.</span
+                    >
                 </button>
             </div>
         </DialogContent>
