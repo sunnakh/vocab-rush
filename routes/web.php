@@ -15,6 +15,7 @@ Route::post('logout', [GoogleAuthController::class, 'logout'])->middleware('auth
 Route::get('q/{quiz}', [QuizController::class, 'show'])->name('quizzes.show');
 Route::post('q/{quiz}/runs', [RunController::class, 'store'])->middleware('throttle:start-run')->name('runs.store');
 Route::post('runs/{run}/answers', [RunController::class, 'answer'])->name('runs.answer');
+Route::post('runs/{run}/submit', [RunController::class, 'submit'])->name('runs.submit');
 
 Route::middleware('auth')->prefix('studio')->name('studio.')->controller(StudioController::class)->group(function () {
     Route::get('/', 'index')->name('index');

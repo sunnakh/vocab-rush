@@ -7,17 +7,16 @@ use App\Models\Quiz;
 use App\Models\QuizRun;
 use Database\Seeders\DatabaseSeeder;
 
-it('seeds one published Strict demo quiz, even when run twice', function () {
+it('seeds a published Strict and Casual demo quiz, even when run twice', function () {
     $this->seed(DatabaseSeeder::class);
     $this->seed(DatabaseSeeder::class);
 
-    $quiz = Quiz::sole();
+    $quizzes = Quiz::query()->with('questions')->orderBy('id')->get();
 
-    expect($quiz)
-        ->mode->toBe(QuizMode::Strict)
-        ->status->toBe(QuizStatus::Published)
-        ->and($quiz->questions)->toHaveCount(8)
-        ->each(fn ($question) => $question->options->toHaveCount(4));
+    expect($quizzes->pluck('mode')->all())->toBe([QuizMode::Strict, QuizMode::Casual])
+        ->and($quizzes->pluck('status')->unique()->all())->toBe([QuizStatus::Published])
+        ->and($quizzes->map(fn ($quiz) => $quiz->questions->count())->all())->toBe([8, 6])
+        ->and($quizzes->flatMap->questions)->each(fn ($question) => $question->options->toHaveCount(4));
 });
 
 it('keeps questions in position order', function () {

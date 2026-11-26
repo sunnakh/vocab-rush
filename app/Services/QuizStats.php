@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\FailureReason;
+use App\Enums\QuizMode;
 use App\Enums\RunStatus;
 use App\Models\Quiz;
 use App\Models\QuizRun;
@@ -24,6 +25,7 @@ class QuizStats
         $passed = (clone $runs)->where('status', RunStatus::Passed)->count();
 
         return [
+            'selfReported' => $quiz->mode === QuizMode::Casual,
             'totals' => [
                 'runs' => $total,
                 'unique_players' => (clone $runs)->distinct()->count('user_id') + (clone $runs)->distinct()->count('guest_token'),

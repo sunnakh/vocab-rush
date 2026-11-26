@@ -40,6 +40,9 @@ class RunController extends Controller
 
         if ($run->mode === QuizMode::Strict) {
             $payload['question'] = $this->runs->strictQuestion($run);
+        } else {
+            $payload['salt'] = $run->salt;
+            $payload['questions'] = $this->runs->casualQuestions($run);
         }
 
         return response()->json($payload, 201);
@@ -64,5 +67,29 @@ class RunController extends Controller
             isset($data['displayed_index']) ? (int) $data['displayed_index'] : null,
             isset($data['reason']) ? FailureReason::from($data['reason']) : null,
         ));
+    }
+
+    public function submit(Request $request, QuizRun $run): JsonResponse
+    {
+        $player = Player::fromRequest($request);
+        abort_unless($player->owns($run), 404);
+        abort_unless($run->mode === QuizMode::Casual, 409, 'Strict runs are answered one question at a time.');
+
+        $data = $request->validate([
+            'log' => ['required', 'array', 'max:15'],
+            'log.*.question_id' => ['required', 'integer'],
+            'log.*.chosen_option_index' => ['nullable', 'integer', 'between:0,3'],
+            'log.*.reason' => ['nullable', Rule::in([FailureReason::Timeout->value, FailureReason::FocusLost->value])],
+            'log.*.time_ms' => ['required', 'integer', 'min:0', 'max:600000'],
+        ]);
+
+        $log = array_map(fn (array $entry) => [
+            'question_id' => (int) $entry['question_id'],
+            'chosen_option_index' => isset($entry['chosen_option_index']) ? (int) $entry['chosen_option_index'] : null,
+            'reason' => $entry['reason'] ?? null,
+            'time_ms' => (int) $entry['time_ms'],
+        ], array_values($data['log']));
+
+        return response()->json($this->runs->submitCasual($run, $player, $log));
     }
 }

@@ -6,6 +6,7 @@ import type { QuizMode } from '@/types';
 
 defineProps<{
     quiz: { ulid: string; title: string; mode: QuizMode };
+    selfReported: boolean;
     totals: { runs: number; unique_players: number; pass_rate: number | null };
     questions: {
         prompt: string;
@@ -43,6 +44,12 @@ function percent(value: number | null): string {
             <div class="flex flex-wrap items-center gap-3">
                 <h1 class="text-2xl font-bold">{{ quiz.title }}</h1>
                 <ModeBadge :mode="quiz.mode" />
+                <span
+                    v-if="selfReported"
+                    class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-300"
+                    title="Casual answers are checked in the player's browser, so timings and timeouts are reported by the client."
+                    >self-reported</span
+                >
             </div>
             <p class="text-sm text-muted-foreground">
                 Your own plays are not counted.

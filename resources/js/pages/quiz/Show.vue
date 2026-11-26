@@ -26,7 +26,7 @@ const props = defineProps<{
     isCreator: boolean;
 }>();
 
-const game = useGame(props.quiz.ulid);
+const game = useGame(props.quiz.ulid, props.quiz.mode);
 const {
     phase,
     countdown,
@@ -206,7 +206,7 @@ function percent(value: number): string {
         </template>
 
         <div
-            v-else-if="phase === 'checking'"
+            v-else-if="phase === 'loading' || phase === 'checking'"
             class="flex h-64 items-center justify-center text-muted-foreground"
         >
             Loading…

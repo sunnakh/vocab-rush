@@ -47,6 +47,91 @@ class RunService
     }
 
     /**
+     * Casual payload: every question with its options in original order and a salted hash of the
+     * correct option's text. The browser checks answers instantly; the server re-checks on submit.
+     *
+     * @return array<int, array{id: int, prompt: string, options: list<string>, answer_hash: string}>
+     */
+    public function casualQuestions(QuizRun $run): array
+    {
+        return Question::query()->whereIn('id', $run->question_order)->get()
+            ->map(fn (Question $q) => [
+                'id' => $q->id,
+                'prompt' => $q->prompt,
+                'options' => $q->options,
+                'answer_hash' => hash('sha256', $run->salt.':'.$q->id.':'.$q->options[(int) $q->correct_option_index]),
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Re-checks a Casual answer log against the real answers and derives pass or fail. Reported
+     * timings and timeout / focus-lost reasons are trusted (results are labelled self-reported).
+     *
+     * @param  list<array{question_id: int, chosen_option_index: int|null, reason: string|null, time_ms: int}>  $log
+     * @return array<string, mixed>
+     */
+    public function submitCasual(QuizRun $run, Player $player, array $log): array
+    {
+        return DB::transaction(function () use ($run, $player, $log) {
+            $now = now();
+            $run = QuizRun::query()->whereKey($run->id)->lockForUpdate()->firstOrFail();
+
+            abort_unless($run->isInProgress(), 409, 'This run was already submitted.');
+
+            if (! $run->quiz->isPlayableBy($player->user)) {
+                $this->finish($run, RunStatus::Abandoned, null, $now);
+
+                return ['result' => 'abandoned'];
+            }
+
+            $questions = Question::query()->whereIn('id', $run->question_order)->get()->keyBy('id');
+            $ids = array_column($log, 'question_id');
+
+            abort_if(
+                array_diff($ids, $questions->keys()->all()) !== [] || count($ids) !== count(array_unique($ids)),
+                422,
+                'The answer log has unknown or repeated questions.',
+            );
+
+            $limitMs = $this->limitMs($run->quiz);
+            $failure = null;
+
+            foreach ($log as $entry) {
+                abort_if($failure !== null, 422, 'The answer log continues after the run ended.');
+
+                /** @var Question $question */
+                $question = $questions[$entry['question_id']];
+                $chosen = $entry['reason'] === null ? $entry['chosen_option_index'] : null;
+                $failure = match (true) {
+                    $entry['reason'] !== null => FailureReason::from($entry['reason']),
+                    $chosen !== $question->correct_option_index => FailureReason::WrongAnswer,
+                    $entry['time_ms'] > $limitMs => FailureReason::Timeout,
+                    default => null,
+                };
+
+                RunAnswer::create([
+                    'quiz_run_id' => $run->id,
+                    'question_id' => $question->id,
+                    'chosen_option_index' => $chosen,
+                    'is_correct' => $failure === null,
+                    'failure_reason' => $failure,
+                    'time_ms' => $entry['time_ms'],
+                ]);
+
+                if ($failure === null) {
+                    $run->reached++;
+                }
+            }
+
+            abort_if($failure === null && $run->reached < $questions->count(), 422, 'The answer log is incomplete.');
+
+            return $this->finish($run, $failure === null ? RunStatus::Passed : RunStatus::Failed, $failure, $now);
+        });
+    }
+
+    /**
      * Judges the answer to the current Strict question. The server clock decides timing.
      *
      * @return array<string, mixed>

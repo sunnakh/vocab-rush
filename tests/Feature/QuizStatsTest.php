@@ -50,6 +50,7 @@ it('reports totals, per-question and per-player stats without the creator\'s run
         ->get(route('studio.quizzes.stats', $quiz))
         ->assertInertia(fn ($page) => $page
             ->component('studio/Stats')
+            ->where('selfReported', false)
             ->where('totals.runs', 4)
             ->where('totals.unique_players', 3)
             ->where('totals.pass_rate', 0.25)
@@ -67,4 +68,12 @@ it('reports totals, per-question and per-player stats without the creator\'s run
             ->has('players', 2));
 
     expect($quiz->refresh()->runs_count)->toBe(4);
+});
+
+it('labels casual results as self-reported', function () {
+    $quiz = Quiz::factory()->casual()->withQuestions(5)->create();
+
+    $this->actingAs($quiz->creator)
+        ->get(route('studio.quizzes.stats', $quiz))
+        ->assertInertia(fn ($page) => $page->where('selfReported', true));
 });
