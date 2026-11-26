@@ -33,7 +33,7 @@ function apply(change: Partial<Filters>): void {
             mode: next.mode ?? undefined,
             search: next.search || undefined,
         },
-        { preserveState: true },
+        { preserveState: true, preserveScroll: true },
     );
 }
 </script>
@@ -41,39 +41,67 @@ function apply(change: Partial<Filters>): void {
 <template>
     <Head title="Explore" />
 
-    <div class="space-y-6">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            <h1 class="text-2xl font-bold">
-                {{
-                    filters.search
-                        ? `Results for “${filters.search}”`
-                        : 'Explore'
-                }}
+    <div class="space-y-7">
+        <header v-if="!filters.search" class="space-y-2">
+            <h1 class="font-display text-4xl sm:text-[2.75rem]">
+                Explore quizzes
             </h1>
-            <div class="flex flex-wrap gap-2 text-sm">
+            <p class="max-w-2xl text-lg text-muted-foreground">
+                One word, four meanings, a few seconds. One wrong or slow answer
+                ends the run.
+            </p>
+        </header>
+        <header v-else class="space-y-2">
+            <h1 class="font-display text-4xl">
+                Results for “{{ filters.search }}”
+            </h1>
+            <Link
+                :href="home.url()"
+                class="inline-block text-sm font-semibold underline underline-offset-4"
+                >Clear search</Link
+            >
+        </header>
+
+        <div class="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
+            <div
+                class="flex flex-wrap items-center gap-2"
+                role="group"
+                aria-label="Sort"
+            >
+                <span class="mr-1 text-muted-foreground">Sort</span>
                 <button
                     v-for="[value, label] in sorts"
                     :key="value"
                     type="button"
-                    class="rounded-full border px-3 py-1"
+                    class="h-10 rounded-full border-2 px-4 font-semibold"
                     :class="
-                        filters.sort === value &&
-                        'bg-primary text-primary-foreground'
+                        filters.sort === value
+                            ? 'border-foreground bg-foreground font-bold text-background'
+                            : 'bg-card hover:border-foreground'
                     "
+                    :aria-pressed="filters.sort === value"
                     @click="apply({ sort: value })"
                 >
                     {{ label }}
                 </button>
-                <span class="mx-1 border-l" />
+            </div>
+            <div
+                class="flex flex-wrap items-center gap-2"
+                role="group"
+                aria-label="Mode"
+            >
+                <span class="mr-1 text-muted-foreground">Mode</span>
                 <button
                     v-for="[value, label] in modes"
                     :key="label"
                     type="button"
-                    class="rounded-full border px-3 py-1"
+                    class="h-10 rounded-full border-2 px-4 font-semibold"
                     :class="
-                        filters.mode === value &&
-                        'bg-primary text-primary-foreground'
+                        filters.mode === value
+                            ? 'border-foreground bg-foreground font-bold text-background'
+                            : 'bg-card hover:border-foreground'
                     "
+                    :aria-pressed="filters.mode === value"
                     @click="apply({ mode: value })"
                 >
                     {{ label }}
@@ -81,35 +109,44 @@ function apply(change: Partial<Filters>): void {
             </div>
         </div>
 
-        <p
+        <div
             v-if="quizzes.data.length === 0"
-            class="py-12 text-center text-muted-foreground"
+            class="max-w-md rounded-2xl border-2 border-dashed p-8"
         >
-            No quizzes found.
-        </p>
+            <p class="font-display text-2xl">No quizzes match</p>
+            <p class="mt-2 text-muted-foreground">
+                Try a shorter search or switch the mode back to All.
+            </p>
+        </div>
 
-        <div v-else class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div
+            v-else
+            class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4"
+        >
             <QuizCardItem
-                v-for="quiz in quizzes.data"
+                v-for="(quiz, i) in quizzes.data"
                 :key="quiz.ulid"
                 :quiz="quiz"
+                :index="i"
             />
         </div>
 
         <nav
             v-if="quizzes.last_page > 1"
-            class="flex flex-wrap justify-center gap-1 text-sm"
+            class="flex flex-wrap items-center justify-center gap-2 text-[0.9375rem]"
+            aria-label="Pages"
         >
             <template v-for="link in quizzes.links" :key="link.label">
                 <Link
                     v-if="link.url"
                     :href="link.url"
-                    class="rounded px-3 py-1"
+                    class="grid h-11 min-w-11 place-items-center rounded-xl px-3 font-semibold"
                     :class="
                         link.active
-                            ? 'bg-primary text-primary-foreground'
-                            : 'hover:bg-accent'
+                            ? 'bg-foreground font-bold text-background'
+                            : 'border-2 hover:border-foreground'
                     "
+                    :aria-current="link.active ? 'page' : undefined"
                     preserve-scroll
                     ><span v-html="link.label"
                 /></Link>
