@@ -2,6 +2,7 @@
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import KeyMark from '@/components/game/KeyMark.vue';
+import SiteFooter from '@/components/layout/SiteFooter.vue';
 import { Toaster } from '@/components/ui/sonner';
 import { gameFocus } from '@/composables/useGameFocus';
 import { home, logout, plays } from '@/routes';
@@ -224,6 +225,7 @@ const search = computed(
                 <slot />
             </main>
         </div>
+        <SiteFooter v-if="!gameFocus" />
         <Toaster />
     </div>
 </template>
