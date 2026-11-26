@@ -146,3 +146,9 @@ it('keeps studio actions to the creator', function () {
     $this->post(route('studio.quizzes.publish', $quiz), ['is_listed' => true])->assertForbidden();
     $this->delete(route('studio.quizzes.destroy', $quiz))->assertForbidden();
 });
+
+it('allows a draft test play only once the draft is complete', function () {
+    $quiz = Quiz::factory()->draft()->for($this->creator, 'creator')->withQuestions(2)->create();
+
+    $this->withCredentials()->postJson(route('runs.store', $quiz))->assertUnprocessable();
+});
