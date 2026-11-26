@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { Head, router, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { useEventListener, useMediaQuery } from '@vueuse/core';
 import { computed, watch } from 'vue';
+import Confetti from '@/components/game/Confetti.vue';
 import GameBoard from '@/components/game/GameBoard.vue';
 import ModeBadge from '@/components/game/ModeBadge.vue';
 import QuizCardItem from '@/components/game/QuizCardItem.vue';
 import { useGame } from '@/composables/useGame';
+import { useSounds } from '@/composables/useSounds';
 import { redirect as googleSignIn } from '@/routes/auth/google';
 import { vote } from '@/routes/quizzes';
+import { index as studio } from '@/routes/studio';
 import type { QuizCard, QuizMode } from '@/types';
 
 type Quiz = {
@@ -48,10 +51,11 @@ const {
     picked,
     result,
 } = game;
+const sounds = useSounds();
 
 const desktop = useMediaQuery('(hover: hover) and (pointer: fine)');
 const inGame = computed(() => phase.value !== 'idle');
-const failed = computed(() => result.value?.result === 'failed');
+const passed = computed(() => result.value?.result === 'passed');
 
 const failureLabel = computed(() => {
     switch (result.value?.reason) {
@@ -79,6 +83,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
         return;
     }
 
+    // W / A / S / D on desktop only; touch layouts have no hotkeys.
     const slot = ['w', 'a', 's', 'd'].indexOf(event.key.toLowerCase());
 
     if (desktop.value && slot !== -1) {
@@ -86,10 +91,26 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
     }
 });
 
-// Refresh plays and personal stats once a run ends.
-watch(phase, (now) => {
+watch(phase, (now, before) => {
+    if (now === 'countdown') {
+        sounds.startLoop();
+    }
+
     if (now === 'result') {
+        sounds.stopLoop();
+
+        if (result.value?.result === 'passed') {
+            sounds.playWin();
+        } else if (result.value?.result === 'failed') {
+            sounds.playFail();
+        }
+
+        // Refresh plays and personal stats once a run ends.
         router.reload({ only: ['quiz', 'stats', 'myStats'] });
+    }
+
+    if (now === 'idle' && before !== 'idle') {
+        sounds.stopLoop();
     }
 });
 
@@ -137,6 +158,12 @@ function percent(value: number): string {
                     referrerpolicy="no-referrer"
                 />
                 <span>{{ quiz.creator.name }}</span>
+                <Link
+                    v-if="isCreator"
+                    :href="studio.url()"
+                    class="text-muted-foreground underline"
+                    >Your quiz · Studio</Link
+                >
             </div>
             <div
                 class="flex flex-wrap items-center gap-3 text-sm text-muted-foreground"
@@ -200,7 +227,7 @@ function percent(value: number): string {
                 Start
             </button>
             <p v-if="desktop" class="text-xs text-muted-foreground">
-                or press Enter
+                or press Enter · answer with W A S D
             </p>
             <p v-if="game.error.value" class="text-sm text-rose-600">
                 {{ game.error.value }}
@@ -220,9 +247,19 @@ function percent(value: number): string {
     </section>
 
     <section v-else class="mx-auto max-w-2xl space-y-6">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-3">
             <h1 class="truncate font-semibold">{{ quiz.title }}</h1>
-            <ModeBadge :mode="quiz.mode" />
+            <div class="flex items-center gap-3">
+                <button
+                    type="button"
+                    class="text-sm text-muted-foreground"
+                    :aria-pressed="sounds.muted.value"
+                    @click="sounds.toggleMute()"
+                >
+                    {{ sounds.muted.value ? '🔇 Muted' : '🔊 Sound' }}
+                </button>
+                <ModeBadge :mode="quiz.mode" />
+            </div>
         </div>
 
         <div
@@ -273,13 +310,14 @@ function percent(value: number): string {
         </div>
 
         <div v-else-if="result" class="space-y-6 text-center">
-            <template v-if="result.result === 'passed'">
+            <template v-if="passed">
+                <Confetti />
                 <p class="text-5xl font-black">
                     Perfect! {{ result.total }}/{{ result.total }}
                 </p>
             </template>
 
-            <template v-else-if="failed">
+            <template v-else-if="result.result === 'failed'">
                 <p
                     v-if="failureLabel"
                     class="text-4xl font-black text-rose-600"
