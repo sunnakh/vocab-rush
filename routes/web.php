@@ -26,4 +26,5 @@ Route::middleware('auth')->prefix('studio')->name('studio.')->controller(StudioC
     Route::post('quizzes/{quiz}/publish', 'publish')->name('quizzes.publish');
     Route::post('quizzes/{quiz}/unpublish', 'unpublish')->name('quizzes.unpublish');
     Route::post('quizzes/{quiz}/duplicate', 'duplicate')->name('quizzes.duplicate');
+    Route::get('quizzes/{quiz}/stats', 'stats')->name('quizzes.stats');
 });

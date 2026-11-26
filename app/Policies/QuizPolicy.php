@@ -11,6 +11,11 @@ use App\Models\User;
  */
 class QuizPolicy
 {
+    public function manage(User $user, Quiz $quiz): bool
+    {
+        return $quiz->isCreatedBy($user);
+    }
+
     public function update(User $user, Quiz $quiz): bool
     {
         return $quiz->isCreatedBy($user) && $quiz->status === QuizStatus::Draft;
