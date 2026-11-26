@@ -19,3 +19,19 @@ it('shows my plays most recent first, with unpublished quizzes unavailable', fun
         ->where('plays.1.attempts', 3)
         ->where('plays.1.question_count', 5));
 });
+
+it('shares the five most recent plays with signed-in users only', function () {
+    $user = User::factory()->create();
+
+    foreach (range(1, 6) as $i) {
+        $quiz = Quiz::factory()->create(['title' => "Quiz $i"]);
+        QuizUserStat::create(['user_id' => $user->id, 'quiz_id' => $quiz->id, 'attempts' => 1, 'best_reached' => 0, 'passed' => false, 'last_played_at' => now()->subMinutes(10 - $i)]);
+    }
+
+    $this->get(route('home'))->assertInertia(fn ($page) => $page->where('recentPlays', []));
+
+    $this->actingAs($user)->get(route('home'))->assertInertia(fn ($page) => $page
+        ->has('recentPlays', 5)
+        ->where('recentPlays.0.title', 'Quiz 6')
+        ->where('recentPlays.4.title', 'Quiz 2'));
+});

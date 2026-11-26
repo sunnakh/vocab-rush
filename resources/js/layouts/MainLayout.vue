@@ -2,8 +2,9 @@
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { Toaster } from '@/components/ui/sonner';
-import { home, logout } from '@/routes';
+import { home, logout, plays } from '@/routes';
 import { redirect as googleSignIn } from '@/routes/auth/google';
+import { show as quizShow } from '@/routes/quizzes';
 import { index as studio } from '@/routes/studio';
 
 const page = usePage();
@@ -62,8 +63,54 @@ const search = computed(
             </div>
         </header>
 
-        <div class="mx-auto max-w-6xl px-4 py-6">
-            <main class="min-w-0">
+        <div class="mx-auto flex max-w-6xl gap-6 px-4 py-6">
+            <aside class="hidden w-56 shrink-0 md:block">
+                <div v-if="!user" class="rounded-xl border bg-card p-4 text-sm">
+                    <p class="font-semibold">Sign in to track your progress</p>
+                    <p class="mt-1 text-muted-foreground">
+                        Your attempts and best results are saved once you sign
+                        in.
+                    </p>
+                    <a
+                        :href="googleSignIn.url()"
+                        class="mt-3 inline-block font-medium underline"
+                        >Sign in with Google</a
+                    >
+                </div>
+                <nav v-else class="text-sm">
+                    <p class="mb-2 font-semibold">Recent plays</p>
+                    <p
+                        v-if="page.props.recentPlays.length === 0"
+                        class="text-muted-foreground"
+                    >
+                        Nothing yet.
+                    </p>
+                    <template
+                        v-for="play in page.props.recentPlays"
+                        :key="play.ulid"
+                    >
+                        <Link
+                            v-if="play.available"
+                            :href="quizShow.url(play.ulid)"
+                            class="block truncate rounded px-2 py-1 hover:bg-accent"
+                            >{{ play.passed ? '✓ ' : '' }}{{ play.title }}</Link
+                        >
+                        <span
+                            v-else
+                            class="block truncate px-2 py-1 text-muted-foreground"
+                            >{{ play.title }} · Unavailable</span
+                        >
+                    </template>
+                    <Link
+                        v-if="page.props.recentPlays.length"
+                        :href="plays.url()"
+                        class="mt-2 block px-2 text-muted-foreground underline"
+                        >Show all</Link
+                    >
+                </nav>
+            </aside>
+
+            <main class="min-w-0 flex-1">
                 <slot />
             </main>
         </div>
