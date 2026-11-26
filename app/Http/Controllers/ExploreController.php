@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\QuizStatus;
+use App\Models\Quiz;
+use App\Support\QuizCard;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class ExploreController extends Controller
+{
+    private const SORTS = ['popular' => 'upvotes_count', 'played' => 'runs_count', 'newest' => 'published_at'];
+
+    public function __invoke(Request $request): Response
+    {
+        $filters = [
+            'sort' => array_key_exists($request->query('sort'), self::SORTS) ? $request->query('sort') : 'popular',
+            'mode' => in_array($request->query('mode'), ['strict', 'casual'], true) ? $request->query('mode') : null,
+            'search' => trim((string) $request->query('search')),
+        ];
+
+        $quizzes = Quiz::query()
+            ->where('status', QuizStatus::Published)
+            ->where('is_listed', true)
+            ->when($filters['mode'], fn ($q, $mode) => $q->where('mode', $mode))
+            ->when($filters['search'], function ($q, $search) {
+                // lower() on both sides: LIKE is case-sensitive on PostgreSQL but not on SQLite.
+                $term = '%'.mb_strtolower(addcslashes($search, '%_\\')).'%';
+                $q->where(fn ($q) => $q->whereRaw('lower(title) like ?', [$term])->orWhereRaw('lower(description) like ?', [$term]));
+            })
+            ->with('creator:id,name,avatar_url')
+            ->withCount('questions')
+            ->orderByDesc(self::SORTS[$filters['sort']])
+            ->orderByDesc('id')
+            ->paginate(24)
+            ->withQueryString()
+            ->through(fn (Quiz $quiz) => QuizCard::from($quiz));
+
+        return Inertia::render('Explore', ['quizzes' => $quizzes, 'filters' => $filters]);
+    }
+}

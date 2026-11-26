@@ -1,0 +1,27 @@
+<?php
+
+use App\Models\Quiz;
+
+it('lists only published, listed quizzes, sorted and filtered', function () {
+    $popular = Quiz::factory()->create(['title' => 'Popular one', 'upvotes_count' => 9, 'runs_count' => 1]);
+    $played = Quiz::factory()->casual()->create(['title' => 'Played one', 'upvotes_count' => 1, 'runs_count' => 50]);
+    Quiz::factory()->create(['is_listed' => false]);
+    Quiz::factory()->draft()->create();
+    Quiz::factory()->unpublished()->create();
+
+    $this->get(route('home'))->assertInertia(fn ($page) => $page->component('Explore')
+        ->has('quizzes.data', 2)
+        ->where('quizzes.data.0.ulid', $popular->ulid));
+
+    $this->get(route('home', ['sort' => 'played']))->assertInertia(fn ($page) => $page->where('quizzes.data.0.ulid', $played->ulid));
+    $this->get(route('home', ['mode' => 'casual']))->assertInertia(fn ($page) => $page->has('quizzes.data', 1));
+});
+
+it('searches title and description ignoring case', function () {
+    Quiz::factory()->create(['title' => 'French Verbs', 'description' => 'Irregular ones']);
+    Quiz::factory()->create(['title' => 'Animals', 'description' => 'Mostly FRENCH names']);
+    Quiz::factory()->create(['title' => 'Colours', 'description' => null]);
+
+    $this->get(route('home', ['search' => 'french']))->assertInertia(fn ($page) => $page->has('quizzes.data', 2));
+    $this->get(route('home', ['search' => '100%']))->assertInertia(fn ($page) => $page->has('quizzes.data', 0));
+});

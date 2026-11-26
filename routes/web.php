@@ -1,12 +1,13 @@
 <?php
 
+use App\Http\Controllers\ExploreController;
 use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\QuizController;
 use App\Http\Controllers\RunController;
 use App\Http\Controllers\StudioController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'Home')->name('home');
+Route::get('/', ExploreController::class)->name('home');
 
 Route::get('auth/google/redirect', [GoogleAuthController::class, 'redirect'])->name('auth.google.redirect');
 Route::get('auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
