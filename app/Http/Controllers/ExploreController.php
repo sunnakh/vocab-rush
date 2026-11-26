@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\QuizMode;
 use App\Enums\QuizStatus;
 use App\Models\Quiz;
 use App\Support\QuizCard;
@@ -38,6 +39,29 @@ class ExploreController extends Controller
             ->withQueryString()
             ->through(fn (Quiz $quiz) => QuizCard::from($quiz));
 
-        return Inertia::render('Explore', ['quizzes' => $quizzes, 'filters' => $filters]);
+        return Inertia::render('Explore', [
+            'quizzes' => $quizzes,
+            'filters' => $filters,
+            'featured' => $filters['search'] === '' ? $this->featured() : null,
+        ]);
+    }
+
+    /**
+     * The quiz behind the landing "Try a quiz" button: the longest-published listed Strict quiz,
+     * which on a seeded database is the demo quiz. Null when there is none.
+     *
+     * @return array{ulid: string, title: string}|null
+     */
+    private function featured(): ?array
+    {
+        $quiz = Quiz::query()
+            ->where('status', QuizStatus::Published)
+            ->where('is_listed', true)
+            ->where('mode', QuizMode::Strict)
+            ->orderBy('published_at')
+            ->orderBy('id')
+            ->first(['ulid', 'title']);
+
+        return $quiz ? ['ulid' => $quiz->ulid, 'title' => $quiz->title] : null;
     }
 }

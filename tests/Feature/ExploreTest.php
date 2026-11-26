@@ -25,3 +25,20 @@ it('searches title and description ignoring case', function () {
     $this->get(route('home', ['search' => 'french']))->assertInertia(fn ($page) => $page->has('quizzes.data', 2));
     $this->get(route('home', ['search' => '100%']))->assertInertia(fn ($page) => $page->has('quizzes.data', 0));
 });
+
+it('features the longest-published listed Strict quiz for the landing button', function () {
+    Quiz::factory()->casual()->create(['published_at' => now()->subYear()]);
+    Quiz::factory()->create(['is_listed' => false, 'published_at' => now()->subYear()]);
+    Quiz::factory()->draft()->create();
+    $demo = Quiz::factory()->create(['published_at' => now()->subMonth()]);
+    Quiz::factory()->create(['published_at' => now()->subDay()]);
+
+    $this->get(route('home'))->assertInertia(fn ($page) => $page->where('featured.ulid', $demo->ulid));
+    $this->get(route('home', ['search' => 'x']))->assertInertia(fn ($page) => $page->where('featured', null));
+});
+
+it('leaves out the landing button when no listed Strict quiz is published', function () {
+    Quiz::factory()->casual()->create();
+
+    $this->get(route('home'))->assertInertia(fn ($page) => $page->where('featured', null));
+});

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
 import QuizCardItem from '@/components/game/QuizCardItem.vue';
+import { computed } from 'vue';
 import { home } from '@/routes';
+import { show as quizShow } from '@/routes/quizzes';
 import type { Paginated, QuizCard } from '@/types';
 
 type Filters = { sort: string; mode: string | null; search: string };
@@ -9,7 +11,29 @@ type Filters = { sort: string; mode: string | null; search: string };
 const props = defineProps<{
     quizzes: Paginated<QuizCard>;
     filters: Filters;
+    /** The quiz behind "Try a quiz"; null when no listed Strict quiz is published. */
+    featured: { ulid: string; title: string } | null;
 }>();
+
+// The landing hero sits on the first page of the default view only; search results stay focused.
+const showHero = computed(
+    () => !props.filters.search && props.quizzes.current_page === 1,
+);
+
+const HERO_KEYS = [
+    { key: 'W', slot: 'col-start-2 row-start-1', tone: 'bg-key-w text-white' },
+    {
+        key: 'A',
+        slot: 'col-start-1 row-start-2',
+        tone: 'bg-key-a text-[#17151f]',
+    },
+    {
+        key: 'S',
+        slot: 'col-start-2 row-start-2',
+        tone: 'bg-key-s text-[#17151f]',
+    },
+    { key: 'D', slot: 'col-start-3 row-start-2', tone: 'bg-key-d text-white' },
+];
 
 const sorts = [
     ['popular', 'Popular'],
@@ -42,11 +66,55 @@ function apply(change: Partial<Filters>): void {
     <Head title="Explore" />
 
     <div class="space-y-7">
+        <section
+            v-if="showHero"
+            aria-labelledby="hero-title"
+            class="flex items-center gap-10 rounded-3xl bg-[#17151f] px-5 py-6 text-[#f4f2fa] sm:px-10 sm:py-9 dark:border-2 dark:border-border"
+        >
+            <div class="max-w-xl space-y-3 sm:space-y-4">
+                <h1 id="hero-title" class="font-display text-3xl sm:text-5xl">
+                    One wrong answer ends the run.
+                </h1>
+                <p class="text-[#c9c5d6] sm:text-lg">
+                    Pick the meaning of each word before its timer runs out. No
+                    account needed to play; sign in only to keep your scores.
+                </p>
+                <div
+                    v-if="featured"
+                    class="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1"
+                >
+                    <Link
+                        :href="quizShow.url(featured.ulid)"
+                        class="btn h-13 border-white bg-white px-6 text-lg font-extrabold text-[#17151f] hover:border-white focus-visible:outline-white"
+                        >Try a quiz</Link
+                    >
+                    <span class="text-sm text-[#c9c5d6]"
+                        >Starts with {{ featured.title }}</span
+                    >
+                </div>
+            </div>
+            <div
+                class="ml-auto hidden shrink-0 grid-cols-[repeat(3,4rem)] grid-rows-[repeat(2,4rem)] gap-2.5 md:grid"
+                aria-hidden="true"
+            >
+                <span
+                    v-for="k in HERO_KEYS"
+                    :key="k.key"
+                    class="grid place-items-center rounded-2xl font-mono text-2xl font-medium"
+                    :class="[k.slot, k.tone]"
+                    >{{ k.key }}</span
+                >
+            </div>
+        </section>
+
         <header v-if="!filters.search" class="space-y-2">
-            <h1 class="font-display text-4xl sm:text-[2.75rem]">
+            <component
+                :is="showHero ? 'h2' : 'h1'"
+                class="font-display text-3xl sm:text-4xl"
+            >
                 Explore quizzes
-            </h1>
-            <p class="max-w-2xl text-lg text-muted-foreground">
+            </component>
+            <p v-if="!showHero" class="max-w-2xl text-lg text-muted-foreground">
                 One word, four meanings, a few seconds. One wrong or slow answer
                 ends the run.
             </p>
