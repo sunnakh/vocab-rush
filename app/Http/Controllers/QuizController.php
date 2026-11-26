@@ -6,13 +6,16 @@ use App\Enums\QuizStatus;
 use App\Models\Quiz;
 use App\Models\QuizUserStat;
 use App\Models\QuizVote;
+use App\Services\Suggestions;
+use App\Support\Player;
+use App\Support\QuizCard;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class QuizController extends Controller
 {
-    public function show(Request $request, Quiz $quiz): Response
+    public function show(Request $request, Quiz $quiz, Suggestions $suggestions): Response
     {
         $user = $request->user();
         $isCreator = $quiz->isCreatedBy($user);
@@ -51,6 +54,7 @@ class QuizController extends Controller
             // Voting is for signed-in users, on published listed quizzes they did not create.
             'canVote' => $quiz->isPublished() && $quiz->is_listed && ! $isCreator,
             'hasVoted' => $user !== null && QuizVote::query()->where(['user_id' => $user->id, 'quiz_id' => $quiz->id])->exists(),
+            'suggestions' => fn () => $suggestions->for($quiz, Player::fromRequest($request))->map(QuizCard::from(...)),
         ]);
     }
 }

@@ -4,10 +4,11 @@ import { useEventListener, useMediaQuery } from '@vueuse/core';
 import { computed, watch } from 'vue';
 import GameBoard from '@/components/game/GameBoard.vue';
 import ModeBadge from '@/components/game/ModeBadge.vue';
+import QuizCardItem from '@/components/game/QuizCardItem.vue';
 import { useGame } from '@/composables/useGame';
 import { redirect as googleSignIn } from '@/routes/auth/google';
 import { vote } from '@/routes/quizzes';
-import type { QuizMode } from '@/types';
+import type { QuizCard, QuizMode } from '@/types';
 
 type Quiz = {
     ulid: string;
@@ -30,6 +31,7 @@ const props = defineProps<{
     isCreator: boolean;
     canVote: boolean;
     hasVoted: boolean;
+    suggestions: QuizCard[];
 }>();
 
 const page = usePage();
@@ -204,6 +206,17 @@ function percent(value: number): string {
                 {{ game.error.value }}
             </p>
         </div>
+
+        <section v-if="suggestions.length" class="space-y-3">
+            <h2 class="font-semibold">You might also like</h2>
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <QuizCardItem
+                    v-for="s in suggestions"
+                    :key="s.ulid"
+                    :quiz="s"
+                />
+            </div>
+        </section>
     </section>
 
     <section v-else class="mx-auto max-w-2xl space-y-6">
