@@ -39,8 +39,8 @@ it('refreshes the name and avatar on every sign-in', function () {
     expect(User::sole())->name->toBe('New Name')->avatar_url->toBe('https://example.com/new.png');
 });
 
-it('sends guests to Google sign-in from signed-in routes', function () {
-    $this->post(route('logout'))->assertRedirect(route('auth.google.redirect'));
+it('sends guests to Google sign-in from signed-in pages', function () {
+    $this->get(route('studio.index'))->assertRedirect(route('auth.google.redirect'));
 });
 
 it('never sends the email to the browser', function () {

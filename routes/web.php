@@ -3,6 +3,7 @@
 use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\QuizController;
 use App\Http\Controllers\RunController;
+use App\Http\Controllers\StudioController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'Home')->name('home');
@@ -14,3 +15,15 @@ Route::post('logout', [GoogleAuthController::class, 'logout'])->middleware('auth
 Route::get('q/{quiz}', [QuizController::class, 'show'])->name('quizzes.show');
 Route::post('q/{quiz}/runs', [RunController::class, 'store'])->middleware('throttle:start-run')->name('runs.store');
 Route::post('runs/{run}/answers', [RunController::class, 'answer'])->name('runs.answer');
+
+Route::middleware('auth')->prefix('studio')->name('studio.')->controller(StudioController::class)->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::get('quizzes/create', 'create')->name('quizzes.create');
+    Route::post('quizzes', 'store')->name('quizzes.store');
+    Route::get('quizzes/{quiz}/edit', 'edit')->name('quizzes.edit');
+    Route::put('quizzes/{quiz}', 'update')->name('quizzes.update');
+    Route::delete('quizzes/{quiz}', 'destroy')->name('quizzes.destroy');
+    Route::post('quizzes/{quiz}/publish', 'publish')->name('quizzes.publish');
+    Route::post('quizzes/{quiz}/unpublish', 'unpublish')->name('quizzes.unpublish');
+    Route::post('quizzes/{quiz}/duplicate', 'duplicate')->name('quizzes.duplicate');
+});

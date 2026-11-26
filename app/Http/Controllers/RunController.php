@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Enums\FailureReason;
 use App\Enums\QuizMode;
+use App\Enums\QuizStatus;
 use App\Models\Quiz;
 use App\Models\QuizRun;
+use App\Services\QuizPublisher;
 use App\Services\RunService;
 use App\Support\Player;
 use Illuminate\Http\JsonResponse;
@@ -16,10 +18,14 @@ class RunController extends Controller
 {
     public function __construct(private RunService $runs) {}
 
-    public function store(Request $request, Quiz $quiz): JsonResponse
+    public function store(Request $request, Quiz $quiz, QuizPublisher $publisher): JsonResponse
     {
         abort_unless($quiz->isPlayableBy($request->user()), 404);
-        abort_if($quiz->questions()->doesntExist(), 422, 'This quiz has no questions yet.');
+
+        // A test play of a draft only makes sense once the draft is complete.
+        if ($quiz->status === QuizStatus::Draft) {
+            $publisher->assertPublishable($quiz);
+        }
 
         $run = $this->runs->start($quiz, Player::fromRequest($request));
 
