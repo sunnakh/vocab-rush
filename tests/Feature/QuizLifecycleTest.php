@@ -42,7 +42,6 @@ it('saves an incomplete draft and checks only length limits', function () {
         ->and($quiz->questions)->toHaveCount(1);
 
     $this->post(route('studio.quizzes.store'), quizPayload(['title' => str_repeat('x', 81)]))->assertSessionHasErrors('title');
-    $this->post(route('studio.quizzes.store'), quizPayload(['mode' => 'casual']))->assertSessionHasErrors('mode');
 });
 
 it('updates a draft\'s questions in order, adding and deleting', function () {

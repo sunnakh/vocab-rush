@@ -17,7 +17,7 @@ class SaveQuizRequest extends FormRequest
         return [
             'title' => ['required', 'string', 'max:80'],
             'description' => ['nullable', 'string', 'max:500'],
-            'mode' => ['required', Rule::enum(QuizMode::class)->only([QuizMode::Strict])],
+            'mode' => ['required', Rule::enum(QuizMode::class)],
             'seconds_per_question' => ['required', 'integer', 'between:2,10'],
             'questions' => ['present', 'array', 'max:15'],
             'questions.*.id' => ['nullable', 'integer'],

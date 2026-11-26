@@ -113,6 +113,27 @@ function fieldError(path: string): string | undefined {
                 <InputError :message="form.errors.description" />
             </label>
             <div class="flex flex-wrap gap-6 text-sm">
+                <fieldset class="grid gap-1">
+                    <legend class="font-medium">Mode</legend>
+                    <div class="flex gap-4">
+                        <label class="flex items-center gap-2">
+                            <input
+                                v-model="form.mode"
+                                type="radio"
+                                value="strict"
+                            />
+                            Strict (checked on the server)
+                        </label>
+                        <label class="flex items-center gap-2">
+                            <input
+                                v-model="form.mode"
+                                type="radio"
+                                value="casual"
+                            />
+                            Casual (checked in the browser)
+                        </label>
+                    </div>
+                </fieldset>
                 <label class="grid gap-1">
                     <span class="font-medium">Seconds per question</span>
                     <input
