@@ -18,6 +18,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance']);
 
+        // Google is the only sign-in, so guests go straight to it.
+        $middleware->redirectGuestsTo(fn () => route('auth.google.redirect'));
+
         $middleware->web(append: [
             HandleAppearance::class,
             HandleInertiaRequests::class,
