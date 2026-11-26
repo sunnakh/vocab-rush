@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, router, usePage } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { useEventListener, useMediaQuery } from '@vueuse/core';
 import { computed, watch } from 'vue';
 import Confetti from '@/components/game/Confetti.vue';
@@ -10,6 +10,7 @@ import { useGame } from '@/composables/useGame';
 import { useSounds } from '@/composables/useSounds';
 import { redirect as googleSignIn } from '@/routes/auth/google';
 import { vote } from '@/routes/quizzes';
+import { index as studio } from '@/routes/studio';
 import type { QuizCard, QuizMode } from '@/types';
 
 type Quiz = {
@@ -157,6 +158,12 @@ function percent(value: number): string {
                     referrerpolicy="no-referrer"
                 />
                 <span>{{ quiz.creator.name }}</span>
+                <Link
+                    v-if="isCreator"
+                    :href="studio.url()"
+                    class="text-muted-foreground underline"
+                    >Your quiz · Studio</Link
+                >
             </div>
             <div
                 class="flex flex-wrap items-center gap-3 text-sm text-muted-foreground"
@@ -220,7 +227,7 @@ function percent(value: number): string {
                 Start
             </button>
             <p v-if="desktop" class="text-xs text-muted-foreground">
-                or press Enter
+                or press Enter · answer with W A S D
             </p>
             <p v-if="game.error.value" class="text-sm text-rose-600">
                 {{ game.error.value }}
