@@ -145,6 +145,7 @@ it('keeps studio actions to the creator', function () {
     $this->get(route('studio.quizzes.edit', $quiz))->assertForbidden();
     $this->post(route('studio.quizzes.publish', $quiz), ['is_listed' => true])->assertForbidden();
     $this->delete(route('studio.quizzes.destroy', $quiz))->assertForbidden();
+    $this->get(route('studio.quizzes.stats', $quiz))->assertForbidden();
 });
 
 it('allows a draft test play only once the draft is complete', function () {

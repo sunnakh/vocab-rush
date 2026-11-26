@@ -136,6 +136,11 @@ function destroy(quiz: StudioQuiz): void {
                             class="rounded border px-3 py-1"
                             >View</Link
                         >
+                        <Link
+                            :href="Studio.stats.url(quiz.ulid)"
+                            class="rounded border px-3 py-1"
+                            >Stats</Link
+                        >
                         <button
                             v-if="quiz.status === 'published'"
                             type="button"

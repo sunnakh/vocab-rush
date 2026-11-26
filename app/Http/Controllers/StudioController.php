@@ -6,6 +6,7 @@ use App\Enums\QuizStatus;
 use App\Http\Requests\SaveQuizRequest;
 use App\Models\Quiz;
 use App\Services\QuizPublisher;
+use App\Services\QuizStats;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -111,6 +112,16 @@ class StudioController extends Controller
         Gate::authorize('duplicate', $quiz);
 
         return $this->done(to_route('studio.quizzes.edit', $this->publisher->duplicate($quiz)), 'Copied as a new draft.');
+    }
+
+    public function stats(Quiz $quiz, QuizStats $stats): Response
+    {
+        Gate::authorize('manage', $quiz);
+
+        return Inertia::render('studio/Stats', [
+            'quiz' => ['ulid' => $quiz->ulid, 'title' => $quiz->title, 'mode' => $quiz->mode->value],
+            ...$stats->for($quiz),
+        ]);
     }
 
     private function done(RedirectResponse $response, string $message): RedirectResponse
