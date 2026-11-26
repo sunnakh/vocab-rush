@@ -31,7 +31,17 @@ class DatabaseSeeder extends Seeder
             ['Pragmatic', ['Dealing with things practically', 'Speaking many languages', 'Overly proud', 'Hard to predict']],
         ]);
 
+        $casual = $this->quiz($creator, QuizMode::Casual, 'Everyday Synonyms', 'Find the closest synonym. Answers are checked in your browser.', 8, [
+            ['Happy', ['Glad', 'Tired', 'Angry', 'Quiet']],
+            ['Begin', ['Start', 'Finish', 'Borrow', 'Forget']],
+            ['Rapid', ['Fast', 'Heavy', 'Soft', 'Late']],
+            ['Assist', ['Help', 'Hide', 'Doubt', 'Ignore']],
+            ['Enormous', ['Huge', 'Tiny', 'Narrow', 'Empty']],
+            ['Purchase', ['Buy', 'Sell', 'Lend', 'Lose']],
+        ]);
+
         $this->command?->info('Strict demo quiz: '.route('quizzes.show', $strict));
+        $this->command?->info('Casual demo quiz: '.route('quizzes.show', $casual));
     }
 
     /**
