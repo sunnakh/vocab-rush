@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
+import { count, formatDate } from '@/lib/utils';
 import { show as quizShow } from '@/routes/quizzes';
 
 defineProps<{
@@ -19,46 +20,66 @@ defineProps<{
 <template>
     <Head title="My plays" />
 
-    <div class="space-y-6">
-        <h1 class="text-2xl font-bold">My plays</h1>
+    <div class="space-y-8">
+        <header>
+            <h1 class="font-display text-4xl">My plays</h1>
+            <p class="mt-1 text-muted-foreground">
+                Every quiz you've played, most recent first.
+            </p>
+        </header>
 
-        <p
+        <div
             v-if="plays.length === 0"
-            class="py-12 text-center text-muted-foreground"
+            class="max-w-md rounded-2xl border-2 border-dashed p-8"
         >
-            You haven't played anything yet.
-        </p>
+            <p class="font-display text-2xl">Nothing played yet</p>
+            <p class="mt-2 text-muted-foreground">
+                Pick any quiz on Explore. Your best run is saved here.
+            </p>
+        </div>
 
-        <ul v-else class="divide-y rounded-xl border">
+        <ul v-else class="space-y-3">
             <li
                 v-for="play in plays"
                 :key="play.ulid"
-                class="flex flex-wrap items-center gap-3 p-4"
+                class="flex flex-col gap-4 rounded-2xl border-2 bg-card p-5 sm:flex-row sm:items-center sm:gap-6"
             >
-                <div class="min-w-0 flex-1">
-                    <p class="truncate font-medium">{{ play.title }}</p>
-                    <p class="mt-1 text-xs text-muted-foreground">
+                <div class="min-w-0 space-y-1 sm:flex-1">
+                    <p
+                        class="font-display text-xl"
+                        :class="!play.available && 'text-muted-foreground'"
+                    >
+                        {{ play.title }}
+                    </p>
+                    <p class="flex flex-wrap items-center gap-1.5 text-sm">
                         <span
-                            :class="
-                                play.passed && 'font-semibold text-emerald-600'
-                            "
-                            >{{ play.passed ? 'Passed ✓' : 'Attempted' }}</span
+                            class="chip font-bold"
+                            :class="play.passed && 'bg-success text-background'"
+                            >{{
+                                play.passed ? 'Passed' : 'Not passed yet'
+                            }}</span
                         >
-                        · {{ play.attempts }} attempts · Best
-                        {{ play.best_reached }}/{{ play.question_count }}
-                        <template v-if="play.first_passed_at">
-                            · First passed {{ play.first_passed_at }}</template
+                        <span class="chip"
+                            >Best {{ play.best_reached }} of
+                            {{ play.question_count }}</span
+                        >
+                        <span class="chip">{{
+                            count(play.attempts, 'attempt')
+                        }}</span>
+                        <span v-if="play.first_passed_at" class="chip"
+                            >First passed
+                            {{ formatDate(play.first_passed_at) }}</span
                         >
                     </p>
                 </div>
                 <Link
                     v-if="play.available"
                     :href="quizShow.url(play.ulid)"
-                    class="rounded border px-3 py-1 text-sm"
+                    class="btn self-start text-sm sm:self-auto"
                     >Play again</Link
                 >
                 <span v-else class="text-sm text-muted-foreground"
-                    >Unavailable</span
+                    >No longer available</span
                 >
             </li>
         </ul>
