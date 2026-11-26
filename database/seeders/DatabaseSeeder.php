@@ -20,7 +20,7 @@ class DatabaseSeeder extends Seeder
             ['google_id' => 'demo-creator', 'name' => 'Demo Creator'],
         );
 
-        $this->quiz($creator, QuizMode::Strict, 'Tricky English Words', 'Pick the meaning. One mistake and the run is over.', 6, [
+        $strict = $this->quiz($creator, QuizMode::Strict, 'Tricky English Words', 'Pick the meaning. One mistake and the run is over.', 6, [
             ['Ephemeral', ['Lasting a very short time', 'Extremely large', 'Related to the sea', 'Easily angered']],
             ['Ubiquitous', ['Found everywhere', 'Impossible to see', 'Very old', 'Hard to please']],
             ['Laconic', ['Using very few words', 'Full of energy', 'Easily fooled', 'Lacking colour']],
@@ -30,6 +30,8 @@ class DatabaseSeeder extends Seeder
             ['Mitigate', ['Make less severe', 'Move abroad', 'Copy exactly', 'Argue loudly']],
             ['Pragmatic', ['Dealing with things practically', 'Speaking many languages', 'Overly proud', 'Hard to predict']],
         ]);
+
+        $this->command?->info('Strict demo quiz: '.route('quizzes.show', $strict));
     }
 
     /**

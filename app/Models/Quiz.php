@@ -93,4 +93,19 @@ class Quiz extends Model
     {
         return $this->isPublished() || $this->isCreatedBy($user);
     }
+
+    public function hasEnoughRuns(): bool
+    {
+        return $this->runs_count >= config('quiz.min_counted_runs');
+    }
+
+    public function passRate(): ?float
+    {
+        return $this->hasEnoughRuns() ? $this->passes_count / $this->runs_count : null;
+    }
+
+    public function avgReached(): ?float
+    {
+        return $this->hasEnoughRuns() ? $this->reached_sum / $this->runs_count : null;
+    }
 }

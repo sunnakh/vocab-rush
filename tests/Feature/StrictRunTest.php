@@ -219,12 +219,14 @@ it('keeps per-user stats for signed-in players', function () {
         ->first_passed_at->not->toBeNull();
 });
 
-it('lets only the creator play drafts and unpublished quizzes', function () {
+it('lets only the creator open or play drafts and unpublished quizzes', function () {
     $draft = Quiz::factory()->draft()->withQuestions(5)->create();
     $unpublished = Quiz::factory()->unpublished()->withQuestions(5)->create();
 
+    $this->get(route('quizzes.show', $draft))->assertNotFound();
     startRun($draft)->assertNotFound();
     startRun($unpublished)->assertNotFound();
+    $this->get(route('quizzes.show', $unpublished))->assertOk()->assertInertia(fn ($page) => $page->component('quiz/Unavailable'));
 
     $this->actingAs($draft->creator);
     startRun($draft)->assertCreated();
