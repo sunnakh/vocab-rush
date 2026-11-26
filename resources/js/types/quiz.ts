@@ -11,6 +11,13 @@ export type QuizCard = {
     creator: { name: string; avatar_url: string | null };
 };
 
+export type RecentPlay = {
+    ulid: string;
+    title: string;
+    passed: boolean;
+    available: boolean;
+};
+
 export type Paginated<T> = {
     data: T[];
     links: { url: string | null; label: string; active: boolean }[];
