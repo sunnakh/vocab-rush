@@ -50,3 +50,13 @@ it('rate-limits voting per user', function () {
     $this->post(route('quizzes.vote', $quiz))->assertRedirect();
     $this->post(route('quizzes.vote', $quiz))->assertTooManyRequests();
 });
+
+it('rate-limits starting runs per guest', function () {
+    config(['quiz.rate_limits.start_run_per_minute' => 2]);
+    $quiz = Quiz::factory()->withQuestions(5)->create();
+    $this->withCredentials()->withCookie('guest_token', 'guest-a');
+
+    $this->postJson(route('runs.store', $quiz))->assertCreated();
+    $this->postJson(route('runs.store', $quiz))->assertCreated();
+    $this->postJson(route('runs.store', $quiz))->assertTooManyRequests();
+});
