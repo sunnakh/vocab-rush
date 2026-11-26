@@ -4,6 +4,7 @@ import { computed } from 'vue';
 import { Toaster } from '@/components/ui/sonner';
 import { home, logout } from '@/routes';
 import { redirect as googleSignIn } from '@/routes/auth/google';
+import { index as studio } from '@/routes/studio';
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
@@ -19,6 +20,9 @@ const user = computed(() => page.props.auth.user);
             >
             <div class="ml-auto flex items-center gap-4 text-sm">
                 <template v-if="user">
+                    <Link :href="studio.url()" class="font-medium"
+                        >Creator Studio</Link
+                    >
                     <span class="flex items-center gap-2">
                         <img
                             v-if="user.avatar_url"
