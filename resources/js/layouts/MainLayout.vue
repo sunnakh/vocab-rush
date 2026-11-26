@@ -8,6 +8,9 @@ import { index as studio } from '@/routes/studio';
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
+const search = computed(
+    () => new URL(page.url, 'http://x').searchParams.get('search') ?? '',
+);
 </script>
 
 <template>
@@ -18,6 +21,15 @@ const user = computed(() => page.props.auth.user);
             <Link :href="home.url()" class="text-lg font-bold tracking-tight"
                 >Vocab Rush</Link
             >
+            <form :action="home.url()" method="get" class="max-w-sm flex-1">
+                <input
+                    name="search"
+                    type="search"
+                    :value="search"
+                    placeholder="Search quizzes"
+                    class="h-9 w-full rounded-md border bg-transparent px-3 text-sm"
+                />
+            </form>
             <div class="ml-auto flex items-center gap-4 text-sm">
                 <template v-if="user">
                     <Link :href="studio.url()" class="font-medium"
