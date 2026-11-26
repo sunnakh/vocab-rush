@@ -19,9 +19,10 @@ it('takes a quiz from Google sign-in to a guest play to creator analytics', func
         'questions' => array_map(fn ($i) => ['prompt' => "Word $i", 'options' => ["Right $i", 'b', 'c', 'd'], 'correct_option_index' => 0], range(1, 5)),
     ])->assertSessionHasNoErrors();
 
-    // It publishes the quiz as unlisted, so only the link reaches it.
+    // It publishes the quiz as unlisted: playable by link, absent from Explore.
     $quiz = Quiz::sole();
     $this->post(route('studio.quizzes.publish', $quiz), ['is_listed' => false])->assertSessionHasNoErrors();
+    $this->get(route('home'))->assertInertia(fn ($page) => $page->has('quizzes.data', 0));
     $link = route('quizzes.show', $quiz);
 
     // A guest opens the shared link and fails on the second question.
