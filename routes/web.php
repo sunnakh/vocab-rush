@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ExploreController;
 use App\Http\Controllers\GoogleAuthController;
+use App\Http\Controllers\PlaysController;
 use App\Http\Controllers\QuizController;
 use App\Http\Controllers\RunController;
 use App\Http\Controllers\StudioController;
@@ -13,6 +14,8 @@ Route::get('/', ExploreController::class)->name('home');
 Route::get('auth/google/redirect', [GoogleAuthController::class, 'redirect'])->name('auth.google.redirect');
 Route::get('auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
 Route::post('logout', [GoogleAuthController::class, 'logout'])->middleware('auth')->name('logout');
+
+Route::get('plays', PlaysController::class)->middleware('auth')->name('plays');
 
 Route::get('q/{quiz}', [QuizController::class, 'show'])->name('quizzes.show');
 Route::post('q/{quiz}/vote', VoteController::class)->middleware(['auth', 'throttle:vote'])->name('quizzes.vote');
