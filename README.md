@@ -36,8 +36,8 @@ docker compose exec app composer ci:check    # formatter, lint, TypeScript, PHPS
 These steps need no Google setup.
 
 1. **Play as a guest.** On Explore, open **Tricky English Words** (Strict). Press **Start** or Enter. After the 3-2-1 countdown, answer with **W / A / S / D**. On a phone or tablet, the options are a 2×2 grid instead.
-2. **Lose on purpose.** Pick a wrong answer, let the timer run out, or switch tabs mid-question. The run ends at once with your pick in red, or "Time's up", or "Tab left". The correct answer is never shown. **Retry** starts a new run with a fresh shuffle.
-3. **Win.** Answer all 8 correctly to get confetti and "Perfect! 8/8". The quiz's play count goes up.
+2. **Lose on purpose.** Pick a wrong answer, let the timer run out, or switch tabs mid-question. The run ends at once with your pick in red, or "Time's up", or "You left the tab". The correct answer is never shown. **Play again** (or Enter) starts a new run with a fresh shuffle.
+3. **Win.** Answer all 8 correctly to get letter confetti and "Perfect!". The quiz's play count goes up.
 4. **Play Casual.** Open **Everyday Synonyms**. Answers are checked instantly in the browser, and the server re-checks the whole run when it ends.
 5. **Sign in** (needs the Google setup below). Open **Creator Studio** and create a quiz with at least 5 questions. **Test play** it, then **Publish** it as _Unlisted_ and open its link in a private window to play as a guest. Back in the Studio, **Stats** shows that guest's run. Your own test plays are never counted.
 
