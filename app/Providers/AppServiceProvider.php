@@ -2,9 +2,13 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\EnsureGuestToken;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -24,6 +28,24 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureRateLimits();
+    }
+
+    /**
+     * Starting runs is limited per user, or per guest token and per IP so a cleared cookie doesn't reset it.
+     */
+    protected function configureRateLimits(): void
+    {
+        RateLimiter::for('start-run', function (Request $request) {
+            $perMinute = (int) config('quiz.rate_limits.start_run_per_minute');
+
+            return $request->user() !== null
+                ? Limit::perMinute($perMinute)->by('user:'.$request->user()->id)
+                : [
+                    Limit::perMinute($perMinute)->by('guest:'.$request->attributes->get(EnsureGuestToken::COOKIE)),
+                    Limit::perMinute($perMinute)->by('ip:'.$request->ip()),
+                ];
+        });
     }
 
     /**

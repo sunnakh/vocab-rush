@@ -68,4 +68,14 @@ class QuizRun extends Model
     {
         return $this->hasMany(RunAnswer::class);
     }
+
+    public function isInProgress(): bool
+    {
+        return $this->status === RunStatus::InProgress;
+    }
+
+    public function isByCreator(): bool
+    {
+        return $this->user_id !== null && $this->user_id === $this->quiz->user_id;
+    }
 }

@@ -77,4 +77,20 @@ class Quiz extends Model
     {
         return $this->hasMany(QuizRun::class);
     }
+
+    public function isPublished(): bool
+    {
+        return $this->status === QuizStatus::Published;
+    }
+
+    public function isCreatedBy(?User $user): bool
+    {
+        return $user !== null && $user->id === $this->user_id;
+    }
+
+    /** Published quizzes are playable by anyone; drafts and unpublished ones only by their creator. */
+    public function isPlayableBy(?User $user): bool
+    {
+        return $this->isPublished() || $this->isCreatedBy($user);
+    }
 }
