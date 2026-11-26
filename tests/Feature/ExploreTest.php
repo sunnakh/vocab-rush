@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Quiz;
+use App\Models\User;
 
 it('lists only published, listed quizzes, sorted and filtered', function () {
     $popular = Quiz::factory()->create(['title' => 'Popular one', 'upvotes_count' => 9, 'runs_count' => 1]);
@@ -41,4 +42,15 @@ it('leaves out the landing button when no listed Strict quiz is published', func
     Quiz::factory()->casual()->create();
 
     $this->get(route('home'))->assertInertia(fn ($page) => $page->where('featured', null));
+});
+
+it('marks only the seeded demo account as the official creator', function () {
+    $official = User::factory()->create(['google_id' => User::OFFICIAL_GOOGLE_ID, 'name' => 'Vocab Rush']);
+    Quiz::factory()->for($official, 'creator')->create(['upvotes_count' => 2]);
+    Quiz::factory()->create(['upvotes_count' => 1]);
+
+    $this->get(route('home'))->assertInertia(fn ($page) => $page
+        ->where('quizzes.data.0.creator.official', true)
+        ->where('quizzes.data.1.creator.official', false)
+        ->missing('quizzes.data.0.creator.google_id'));
 });

@@ -5,6 +5,7 @@ use App\Enums\QuizStatus;
 use App\Models\Question;
 use App\Models\Quiz;
 use App\Models\QuizRun;
+use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 
 it('seeds a published Strict and Casual demo quiz, even when run twice', function () {
@@ -17,6 +18,19 @@ it('seeds a published Strict and Casual demo quiz, even when run twice', functio
         ->and($quizzes->pluck('status')->unique()->all())->toBe([QuizStatus::Published])
         ->and($quizzes->map(fn ($quiz) => $quiz->questions->count())->all())->toBe([8, 6])
         ->and($quizzes->flatMap->questions)->each(fn ($question) => $question->options->toHaveCount(4));
+});
+
+it('keeps the demo account, its quizzes and their stats when the seeder runs again', function () {
+    $this->seed(DatabaseSeeder::class);
+    $quiz = Quiz::query()->where('mode', QuizMode::Strict)->sole();
+    $quiz->update(['runs_count' => 7, 'passes_count' => 2]);
+    $quiz->creator->update(['name' => 'Demo Creator']);
+
+    $this->seed(DatabaseSeeder::class);
+
+    expect(User::query()->sole())->name->toBe('Vocab Rush')
+        ->and(Quiz::query()->count())->toBe(2)
+        ->and($quiz->refresh())->runs_count->toBe(7)->passes_count->toBe(2);
 });
 
 it('keeps questions in position order', function () {

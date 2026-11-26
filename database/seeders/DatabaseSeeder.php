@@ -15,9 +15,10 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $creator = User::query()->firstOrCreate(
+        // updateOrCreate keeps the same account (and its quizzes and stats) on a rerun, only renaming it.
+        $creator = User::query()->updateOrCreate(
             ['email' => 'demo-creator@vocab-rush.test'],
-            ['google_id' => 'demo-creator', 'name' => 'Demo Creator'],
+            ['google_id' => User::OFFICIAL_GOOGLE_ID, 'name' => 'Vocab Rush'],
         );
 
         $strict = $this->quiz($creator, QuizMode::Strict, 'Tricky English Words', 'Pick the meaning. One mistake and the run is over.', 6, [

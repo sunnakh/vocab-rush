@@ -31,7 +31,7 @@ class ExploreController extends Controller
                 $term = '%'.mb_strtolower(addcslashes($search, '%_\\')).'%';
                 $q->where(fn ($q) => $q->whereRaw('lower(title) like ?', [$term])->orWhereRaw('lower(description) like ?', [$term]));
             })
-            ->with('creator:id,name,avatar_url')
+            ->with('creator:id,google_id,name,avatar_url')
             ->withCount('questions')
             ->orderByDesc(self::SORTS[$filters['sort']])
             ->orderByDesc('id')
