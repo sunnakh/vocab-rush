@@ -7,11 +7,15 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Vocab Rush: "Blocks". Each answer key owns one colour (W blue, A orange,
+ * S teal, D violet) so the hand learns positions by colour; everything
+ * around the game stays quiet.
+ */
 @theme inline {
-    --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
-        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
-        'Noto Color Emoji';
+    --font-sans: 'Figtree', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'DM Mono', ui-monospace, monospace;
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
@@ -19,125 +23,156 @@
 
     --color-background: var(--background);
     --color-foreground: var(--foreground);
-
     --color-card: var(--card);
-    --color-card-foreground: var(--card-foreground);
-
-    --color-popover: var(--popover);
-    --color-popover-foreground: var(--popover-foreground);
-
-    --color-primary: var(--primary);
-    --color-primary-foreground: var(--primary-foreground);
-
-    --color-secondary: var(--secondary);
-    --color-secondary-foreground: var(--secondary-foreground);
-
+    --color-card-foreground: var(--foreground);
+    --color-popover: var(--card);
+    --color-popover-foreground: var(--foreground);
+    --color-primary: var(--foreground);
+    --color-primary-foreground: var(--background);
+    --color-secondary: var(--muted);
+    --color-secondary-foreground: var(--foreground);
     --color-muted: var(--muted);
     --color-muted-foreground: var(--muted-foreground);
-
-    --color-accent: var(--accent);
-    --color-accent-foreground: var(--accent-foreground);
-
+    --color-accent: var(--muted);
+    --color-accent-foreground: var(--foreground);
     --color-destructive: var(--destructive);
-    --color-destructive-foreground: var(--destructive-foreground);
-
+    --color-destructive-foreground: var(--destructive);
+    --color-danger: var(--danger);
+    --color-danger-soft: var(--danger-soft);
+    --color-success: var(--success);
+    --color-casual: var(--casual);
+    --color-key-w: var(--key-w);
+    --color-key-a: var(--key-a);
+    --color-key-s: var(--key-s);
+    --color-key-d: var(--key-d);
     --color-border: var(--border);
-    --color-input: var(--input);
-    --color-ring: var(--ring);
-
-    --color-chart-1: var(--chart-1);
-    --color-chart-2: var(--chart-2);
-    --color-chart-3: var(--chart-3);
-    --color-chart-4: var(--chart-4);
-    --color-chart-5: var(--chart-5);
-
-    --color-sidebar: var(--sidebar);
-    --color-sidebar-foreground: var(--sidebar-foreground);
-    --color-sidebar-primary: var(--sidebar-primary);
-    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-    --color-sidebar-accent: var(--sidebar-accent);
-    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-    --color-sidebar-border: var(--sidebar-border);
-    --color-sidebar-ring: var(--sidebar-ring);
+    --color-input: var(--border);
+    --color-ring: var(--foreground);
 }
 
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --destructive-foreground: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.87 0 0);
-    --chart-1: oklch(0.646 0.222 41.116);
-    --chart-2: oklch(0.6 0.118 184.704);
-    --chart-3: oklch(0.398 0.07 227.392);
-    --chart-4: oklch(0.828 0.189 84.429);
-    --chart-5: oklch(0.769 0.188 70.08);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.87 0 0);
+    --background: #f6f5f9;
+    --foreground: #17151f;
+    --card: #ffffff;
+    --popover: var(--card);
+    --popover-foreground: var(--foreground);
+    --muted: #f0eef5;
+    --muted-foreground: #5d596c;
+    --border: #e2e0e9;
+    --casual: #e4e1ee;
+    --destructive: #b01e15; /* danger as text */
+    --danger: #d0241a; /* danger as a fill */
+    --danger-soft: #fde8e6;
+    --success: #18794e;
+    --radius: 0.75rem;
+
+    /* The four answer keys keep their colours in both themes. */
+    --key-w: #2d5be3;
+    --key-a: #ff9f1c;
+    --key-s: #1fb5a6;
+    --key-d: #8a3fd6;
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.145 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.145 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.985 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.396 0.141 25.723);
-    --destructive-foreground: oklch(0.637 0.237 25.331);
-    --border: oklch(0.269 0 0);
-    --input: oklch(0.269 0 0);
-    --ring: oklch(0.439 0 0);
-    --chart-1: oklch(0.488 0.243 264.376);
-    --chart-2: oklch(0.696 0.17 162.48);
-    --chart-3: oklch(0.769 0.188 70.08);
-    --chart-4: oklch(0.627 0.265 303.9);
-    --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.985 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(0.269 0 0);
-    --sidebar-ring: oklch(0.439 0 0);
+    --background: #121019;
+    --foreground: #f4f2fa;
+    --card: #1c1926;
+    --popover: var(--card);
+    --popover-foreground: var(--foreground);
+    --muted: #2a2637;
+    --muted-foreground: #ada8bf;
+    --border: #2e2a3b;
+    --casual: #3a3550;
+    --destructive: #ff8a80;
+    --danger: #d0241a;
+    --danger-soft: #3b1513;
+    --success: #4fd18f;
 }
 
 @layer base {
     * {
-        @apply border-border outline-ring/50;
+        @apply border-border outline-ring;
     }
 
     body {
-        @apply bg-background text-foreground;
+        @apply bg-background font-sans text-foreground antialiased;
+    }
+
+    :focus-visible {
+        outline: 3px solid var(--foreground);
+        outline-offset: 3px;
+    }
+}
+
+@utility font-display {
+    font-family: var(--font-display);
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.05;
+}
+
+@utility btn {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border: 2px solid var(--border);
+    border-radius: 0.75rem;
+    background: var(--card);
+    padding: 0 1rem;
+    font-weight: 600;
+
+    &:hover:not(:disabled) {
+        border-color: var(--foreground);
+    }
+
+    &:disabled {
+        opacity: 0.5;
+    }
+}
+
+@utility btn-primary {
+    border-color: var(--foreground);
+    background: var(--foreground);
+    color: var(--background);
+    font-weight: 700;
+}
+
+@utility btn-danger {
+    color: var(--destructive);
+}
+
+/* A small pill for a fact or a state: "5 s per word", "Draft". */
+@utility chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border-radius: 999px;
+    background: var(--muted);
+    padding: 0.2rem 0.65rem;
+    font-size: 0.8125rem;
+}
+
+/* A key hint such as "Enter" inside a button. */
+@utility kbd {
+    border-radius: 0.375rem;
+    background: color-mix(in srgb, currentColor 18%, transparent);
+    padding: 0.1rem 0.45rem;
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    font-weight: 500;
+}
+
+@utility field {
+    width: 100%;
+    border: 2px solid var(--border);
+    border-radius: 0.75rem;
+    background: var(--card);
+    padding: 0.55rem 0.85rem;
+
+    &:focus-visible {
+        border-color: var(--foreground);
+        outline: none;
     }
 }
