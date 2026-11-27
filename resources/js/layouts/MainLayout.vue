@@ -7,13 +7,21 @@ import SiteFooter from '@/components/layout/SiteFooter.vue';
 import ThemeToggle from '@/components/layout/ThemeToggle.vue';
 import { Toaster } from '@/components/ui/sonner';
 import { gameFocus } from '@/composables/useGameFocus';
-import { home, logout, plays } from '@/routes';
+import { home, logout, plays, settings } from '@/routes';
 import { redirect as googleSignIn } from '@/routes/auth/google';
 import { show as quizShow } from '@/routes/quizzes';
 import { index as studio } from '@/routes/studio';
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
+const initials = computed(() =>
+    (user.value?.name ?? '')
+        .split(' ')
+        .map((part) => part[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase(),
+);
 const params = computed(() => new URL(page.url, 'http://x').searchParams);
 const search = computed(() => params.value.get('search') ?? '');
 
@@ -122,16 +130,25 @@ const searchSoon = useDebounceFn(runSearch, 300);
                                 >Creator Studio</span
                             ></Link
                         >
-                        <img
-                            v-if="user.avatar_url"
-                            :src="user.avatar_url"
-                            :alt="user.name"
-                            class="size-10 rounded-full"
-                            referrerpolicy="no-referrer"
-                        />
-                        <span v-else class="hidden font-semibold sm:inline">{{
-                            user.name
-                        }}</span>
+                        <Link
+                            :href="settings.url()"
+                            class="shrink-0 rounded-full"
+                            :aria-label="`Settings for ${user.name}`"
+                            :title="`Settings for ${user.name}`"
+                        >
+                            <img
+                                v-if="user.avatar_url"
+                                :src="user.avatar_url"
+                                alt=""
+                                class="size-10 rounded-full"
+                                referrerpolicy="no-referrer"
+                            />
+                            <span
+                                v-else
+                                class="grid size-10 place-items-center rounded-full bg-key-d font-display text-sm text-white"
+                                >{{ initials }}</span
+                            >
+                        </Link>
                         <Link
                             :href="logout.url()"
                             method="post"
