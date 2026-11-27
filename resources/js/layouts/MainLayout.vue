@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Link, usePage } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { Link, router, usePage } from '@inertiajs/vue3';
+import { useDebounceFn } from '@vueuse/core';
+import { computed, ref, watch } from 'vue';
 import KeyMark from '@/components/game/KeyMark.vue';
 import SiteFooter from '@/components/layout/SiteFooter.vue';
 import ThemeToggle from '@/components/layout/ThemeToggle.vue';
@@ -13,9 +14,51 @@ import { index as studio } from '@/routes/studio';
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
-const search = computed(
-    () => new URL(page.url, 'http://x').searchParams.get('search') ?? '',
-);
+const params = computed(() => new URL(page.url, 'http://x').searchParams);
+const search = computed(() => params.value.get('search') ?? '');
+
+// Search runs as you type. While the box has focus, the answers to its own
+// searches leave its text alone, so a slow response can't overwrite letters
+// typed after the request went out. Any other page change (Back, a link) syncs it.
+const query = ref(search.value);
+const typing = ref(false);
+const sent = new Set<string>();
+
+watch(search, (value) => {
+    if (sent.delete(value) && typing.value) {
+        return;
+    }
+
+    query.value = value;
+});
+
+function runSearch(): void {
+    const term = query.value.trim();
+    const onExplore = page.component === 'Explore';
+
+    if (term === search.value || (!term && !onExplore)) {
+        return;
+    }
+
+    sent.add(term);
+
+    // On Explore, keep the chosen sort and mode; start again from page 1.
+    router.get(
+        home.url(),
+        {
+            sort: onExplore
+                ? (params.value.get('sort') ?? undefined)
+                : undefined,
+            mode: onExplore
+                ? (params.value.get('mode') ?? undefined)
+                : undefined,
+            search: term || undefined,
+        },
+        { preserveState: true, preserveScroll: true, replace: onExplore },
+    );
+}
+
+const searchSoon = useDebounceFn(runSearch, 300);
 </script>
 
 <template>
@@ -40,6 +83,7 @@ const search = computed(
                     :action="home.url()"
                     method="get"
                     role="search"
+                    @submit.prevent="runSearch"
                     class="relative hidden max-w-md flex-1 sm:block"
                 >
                     <label class="sr-only" for="site-search"
@@ -61,7 +105,10 @@ const search = computed(
                         id="site-search"
                         name="search"
                         type="search"
-                        :value="search"
+                        v-model="query"
+                        @input="searchSoon"
+                        @focus="typing = true"
+                        @blur="typing = false"
                         placeholder="Search quizzes"
                         class="h-11 field bg-background pl-10"
                     />
@@ -132,6 +179,7 @@ const search = computed(
                 method="get"
                 role="search"
                 class="mx-auto max-w-7xl px-4 pb-3 sm:hidden"
+                @submit.prevent="runSearch"
             >
                 <label class="sr-only" for="site-search-mobile"
                     >Search quizzes</label
@@ -140,7 +188,10 @@ const search = computed(
                     id="site-search-mobile"
                     name="search"
                     type="search"
-                    :value="search"
+                    v-model="query"
+                    @input="searchSoon"
+                    @focus="typing = true"
+                    @blur="typing = false"
                     placeholder="Search quizzes"
                     class="h-12 field bg-background"
                 />
