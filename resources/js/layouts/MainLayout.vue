@@ -148,30 +148,11 @@ const search = computed(
         </header>
 
         <div class="mx-auto flex max-w-7xl gap-10 px-4 py-8 sm:px-8">
-            <aside v-if="!gameFocus" class="hidden w-60 shrink-0 md:block">
-                <div
-                    v-if="!user"
-                    class="flex flex-col gap-3 rounded-2xl border-2 bg-card p-5"
-                >
-                    <span class="flex gap-1" aria-hidden="true">
-                        <span class="size-3.5 rounded-[3px] bg-key-w" />
-                        <span class="size-3.5 rounded-[3px] bg-key-a" />
-                        <span class="size-3.5 rounded-[3px] bg-key-s" />
-                        <span class="size-3.5 rounded-[3px] bg-key-d" />
-                    </span>
-                    <p class="font-display text-lg">Keep your scores</p>
-                    <p class="text-sm leading-relaxed text-muted-foreground">
-                        Sign in to see the quizzes you've played, your best
-                        scores and the ones you've passed.
-                    </p>
-                    <a
-                        :href="googleSignIn.url()"
-                        class="btn btn-primary text-sm"
-                        >Sign in with Google</a
-                    >
-                </div>
-
-                <nav v-else aria-label="Recent plays" class="space-y-3">
+            <aside
+                v-if="user && !gameFocus"
+                class="hidden w-60 shrink-0 md:block"
+            >
+                <nav aria-label="Recent plays" class="space-y-3">
                     <p class="font-display text-lg">Recent plays</p>
                     <p
                         v-if="page.props.recentPlays.length === 0"
