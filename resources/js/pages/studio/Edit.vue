@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
+import { onMounted, ref } from 'vue';
 import * as Studio from '@/actions/App/Http/Controllers/StudioController';
 import ModeBadge from '@/components/game/ModeBadge.vue';
 import InputError from '@/components/InputError.vue';
@@ -57,6 +58,25 @@ function save(): void {
     }
 }
 
+/** The field or word the Studio's publish errors linked to (`#word-5`, `#field-seconds`, `#words`). */
+const flagged = ref<string | null>(null);
+
+onMounted(() => {
+    const id = window.location.hash.slice(1);
+    const target = id ? document.getElementById(id) : null;
+
+    if (!target) {
+        return;
+    }
+
+    flagged.value = id;
+    target.scrollIntoView({ block: 'start' });
+    const field = target.matches('input, textarea')
+        ? target
+        : target.querySelector<HTMLElement>('input, textarea');
+    field?.focus({ preventScroll: true });
+});
+
 function fieldError(path: string): string | undefined {
     return (form.errors as Record<string, string | undefined>)[path];
 }
@@ -95,6 +115,7 @@ function fieldError(path: string): string | undefined {
             <label class="grid gap-1.5">
                 <span class="font-semibold">Title</span>
                 <input
+                    id="field-title"
                     v-model="form.title"
                     maxlength="80"
                     required
@@ -146,18 +167,22 @@ function fieldError(path: string): string | undefined {
                 <label class="grid gap-1.5">
                     <span class="font-semibold">Seconds per word</span>
                     <input
+                        id="field-seconds"
                         v-model.number="form.seconds_per_question"
                         type="number"
                         min="2"
                         max="10"
-                        class="field w-24 font-mono"
+                        class="field w-24 scroll-mt-28 font-mono"
+                        :class="
+                            flagged === 'field-seconds' && 'border-destructive'
+                        "
                     />
                     <InputError :message="form.errors.seconds_per_question" />
                 </label>
             </div>
         </section>
 
-        <section class="space-y-5">
+        <section id="words" class="scroll-mt-28 space-y-5">
             <div class="flex flex-wrap items-end justify-between gap-2">
                 <h2 class="font-display text-2xl">
                     Words
@@ -174,8 +199,13 @@ function fieldError(path: string): string | undefined {
 
             <div
                 v-for="(question, qi) in form.questions"
+                :id="`word-${qi + 1}`"
                 :key="question.id ?? `new-${qi}`"
-                class="flex gap-4 rounded-2xl border-2 bg-card p-4"
+                class="flex scroll-mt-28 gap-4 rounded-2xl border-2 bg-card p-4"
+                :class="
+                    flagged === `word-${qi + 1}` &&
+                    'border-destructive ring-4 ring-danger-soft'
+                "
             >
                 <span
                     class="grid size-11 shrink-0 place-items-center rounded-xl bg-muted font-display text-lg"
@@ -226,6 +256,13 @@ function fieldError(path: string): string | undefined {
                     </div>
                     <p class="text-sm text-muted-foreground">
                         Tick the circle next to the right meaning.
+                    </p>
+                    <p
+                        v-if="flagged === `word-${qi + 1}`"
+                        class="text-sm font-semibold text-destructive"
+                    >
+                        Publishing stopped at this word. Fix it, save the draft,
+                        then publish again.
                     </p>
                     <InputError
                         :message="fieldError(`questions.${qi}.prompt`)"
