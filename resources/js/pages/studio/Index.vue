@@ -27,18 +27,62 @@ type StudioQuiz = {
 defineProps<{ quizzes: StudioQuiz[] }>();
 
 const page = usePage();
-const errors = computed(() => Object.values(page.props.errors ?? {}));
 const publishing = ref<StudioQuiz | null>(null);
+/** The draft the last publish attempt was rejected for. */
+const rejected = ref<StudioQuiz | null>(null);
+
+/**
+ * Each publish error with where to fix it in the editor. The server keys errors by field:
+ * `questions.4` is the fifth word, `seconds_per_question` the timer, `questions` the word count.
+ */
+const problems = computed(() =>
+    Object.entries(page.props.errors ?? {}).map(([key, message]) => {
+        const word = key.match(/^questions\.(\d+)/);
+
+        if (word) {
+            const n = Number(word[1]) + 1;
+
+            return { message, anchor: `word-${n}`, label: `Open word ${n}` };
+        }
+
+        if (key === 'seconds_per_question') {
+            return {
+                message,
+                anchor: 'field-seconds',
+                label: 'Open the timer',
+            };
+        }
+
+        if (key === 'questions') {
+            return { message, anchor: 'words', label: 'Open the words' };
+        }
+
+        return { message, anchor: null, label: null };
+    }),
+);
+
+function fixUrl(anchor: string | null): string {
+    const url = Studio.edit.url(rejected.value!.ulid);
+
+    return anchor ? `${url}#${anchor}` : url;
+}
 
 function publish(isListed: boolean): void {
-    if (!publishing.value) {
+    const quiz = publishing.value;
+
+    if (!quiz) {
         return;
     }
 
     router.post(
-        Studio.publish.url(publishing.value.ulid),
+        Studio.publish.url(quiz.ulid),
         { is_listed: isListed },
-        { preserveScroll: true, onFinish: () => (publishing.value = null) },
+        {
+            preserveScroll: true,
+            onError: () => (rejected.value = quiz),
+            onSuccess: () => (rejected.value = null),
+            onFinish: () => (publishing.value = null),
+        },
     );
 }
 
@@ -71,13 +115,38 @@ function destroy(quiz: StudioQuiz): void {
         </header>
 
         <div
-            v-if="errors.length"
-            class="rounded-2xl bg-danger-soft px-5 py-4 text-destructive"
+            v-if="problems.length"
+            class="space-y-3 rounded-2xl bg-danger-soft px-5 py-4 text-destructive"
             role="alert"
         >
-            <p class="font-bold">This quiz can't be published yet:</p>
-            <ul class="mt-1 list-disc pl-5 text-sm">
-                <li v-for="error in errors" :key="error">{{ error }}</li>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <p class="font-bold">
+                    <template v-if="rejected"
+                        >“{{ rejected.title }}” can't be published yet</template
+                    >
+                    <template v-else>This quiz can't be published yet</template>
+                </p>
+                <Link
+                    v-if="rejected?.status === 'draft'"
+                    :href="fixUrl(null)"
+                    class="btn min-h-10 border-current bg-transparent text-sm"
+                    >Open the draft</Link
+                >
+            </div>
+            <ul class="space-y-1.5 text-sm">
+                <li
+                    v-for="problem in problems"
+                    :key="problem.message"
+                    class="flex flex-wrap items-baseline gap-x-3"
+                >
+                    <span>{{ problem.message }}</span>
+                    <Link
+                        v-if="problem.anchor && rejected?.status === 'draft'"
+                        :href="fixUrl(problem.anchor)"
+                        class="font-bold underline underline-offset-4"
+                        >{{ problem.label }}</Link
+                    >
+                </li>
             </ul>
         </div>
 
