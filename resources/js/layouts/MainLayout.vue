@@ -3,6 +3,7 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import KeyMark from '@/components/game/KeyMark.vue';
 import SiteFooter from '@/components/layout/SiteFooter.vue';
+import ThemeToggle from '@/components/layout/ThemeToggle.vue';
 import { Toaster } from '@/components/ui/sonner';
 import { gameFocus } from '@/composables/useGameFocus';
 import { home, logout, plays } from '@/routes';
@@ -21,14 +22,17 @@ const search = computed(
     <div class="min-h-screen bg-background text-foreground">
         <header class="sticky top-0 z-20 border-b bg-card">
             <div
-                class="mx-auto flex h-[4.5rem] max-w-7xl items-center gap-6 px-4 sm:px-8"
+                class="mx-auto flex h-[4.5rem] max-w-7xl items-center gap-3 px-4 sm:gap-6 sm:px-8"
             >
                 <Link
                     :href="home.url()"
                     class="flex items-center gap-2.5 rounded-md"
                 >
                     <KeyMark />
-                    <span class="font-display text-[1.4rem] whitespace-nowrap"
+                    <!-- On phones a signed-in header keeps only the mark, to fit the account controls. -->
+                    <span
+                        class="font-display text-xl whitespace-nowrap sm:text-[1.4rem]"
+                        :class="user && 'max-sm:sr-only'"
                         >Vocab Rush</span
                     >
                 </Link>
@@ -62,7 +66,8 @@ const search = computed(
                         class="h-11 field bg-background pl-10"
                     />
                 </form>
-                <nav class="ml-auto flex items-center gap-3 text-sm">
+                <nav class="ml-auto flex items-center gap-2 text-sm sm:gap-3">
+                    <ThemeToggle />
                     <template v-if="user">
                         <Link :href="studio.url()" class="btn"
                             ><span class="sm:hidden">Studio</span
@@ -91,11 +96,11 @@ const search = computed(
                     <a
                         v-else
                         :href="googleSignIn.url()"
-                        class="btn border-foreground"
+                        class="btn border-foreground whitespace-nowrap max-sm:px-3"
                     >
                         <svg
                             aria-hidden="true"
-                            class="size-[1.125rem]"
+                            class="size-[1.125rem] max-[359px]:hidden"
                             viewBox="0 0 24 24"
                         >
                             <path

@@ -74,7 +74,7 @@ counters, `quiz_user_stats`, the sidebar, My plays and all Studio analytics.
 
 | Topic                | Decision                                                                                                                                                         |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Starter-kit settings | All settings pages and the dashboard are removed. The theme follows the system.                                                                                  |
+| Starter-kit settings | All settings pages and the dashboard are removed. The theme follows the system until the player picks light or dark in the header, which is remembered.          |
 | Local sign-in        | Google only, even locally. There is no dev shortcut, so signed-in flows need a Google OAuth client (see README).                                                 |
 | Explore paging       | 24 per page, ties broken by `id desc`.                                                                                                                           |
 | Unique players       | Each guest token counts as one player in totals. Guests share a single row in the per-player table.                                                              |
