@@ -1,12 +1,16 @@
 <script setup lang="ts">
-const COLORS = ['#f43f5e', '#f59e0b', '#10b981', '#3b82f6', '#a855f7'];
+/** Win confetti made of falling letters in the four key colours. */
+const COLORS = ['var(--key-w)', 'var(--key-a)', 'var(--key-s)', 'var(--key-d)'];
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
-const pieces = Array.from({ length: 80 }, (_, i) => ({
+const pieces = Array.from({ length: 70 }, (_, i) => ({
+    letter: LETTERS[Math.floor(Math.random() * LETTERS.length)],
     left: `${Math.random() * 100}%`,
-    delay: `${Math.random() * 0.6}s`,
-    duration: `${1.8 + Math.random() * 1.4}s`,
+    size: `${1 + Math.random() * 1.75}rem`,
+    delay: `${Math.random() * 0.7}s`,
+    duration: `${2 + Math.random() * 1.6}s`,
     color: COLORS[i % COLORS.length],
-    rotate: `${Math.random() * 360}deg`,
+    spin: `${(Math.random() > 0.5 ? 1 : -1) * (180 + Math.random() * 360)}deg`,
 }));
 </script>
 
@@ -18,35 +22,36 @@ const pieces = Array.from({ length: 80 }, (_, i) => ({
         <span
             v-for="(piece, i) in pieces"
             :key="i"
-            class="confetti absolute top-0 h-3 w-2 rounded-sm"
+            class="letter absolute top-0 font-display"
             :style="{
                 left: piece.left,
-                background: piece.color,
+                fontSize: piece.size,
+                color: piece.color,
                 animationDelay: piece.delay,
                 animationDuration: piece.duration,
-                rotate: piece.rotate,
+                '--spin': piece.spin,
             }"
-        />
+            >{{ piece.letter }}</span
+        >
     </div>
 </template>
 
 <style scoped>
-.confetti {
-    transform: translateY(-2rem);
+.letter {
+    transform: translateY(-3rem);
     animation-name: fall;
-    animation-timing-function: ease-in;
+    animation-timing-function: cubic-bezier(0.3, 0.1, 0.7, 1);
     animation-fill-mode: forwards;
 }
 
 @keyframes fall {
     to {
-        transform: translateY(105vh) rotate(720deg);
-        opacity: 0.6;
+        transform: translateY(110vh) rotate(var(--spin));
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .confetti {
+    .letter {
         display: none;
     }
 }

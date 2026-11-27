@@ -31,15 +31,30 @@ docker compose exec app php artisan test     # Pest feature tests (SQLite in mem
 docker compose exec app composer ci:check    # formatter, lint, TypeScript, PHPStan, Pint, tests
 ```
 
-## Two-minute walkthrough
+## Reviewer walkthrough
 
-These steps need no Google setup.
+### As a guest (no Google setup needed)
 
-1. **Play as a guest.** On Explore, open **Tricky English Words** (Strict). Press **Start** or Enter. After the 3-2-1 countdown, answer with **W / A / S / D**. On a phone or tablet, the options are a 2×2 grid instead.
-2. **Lose on purpose.** Pick a wrong answer, let the timer run out, or switch tabs mid-question. The run ends at once with your pick in red, or "Time's up", or "Tab left". The correct answer is never shown. **Retry** starts a new run with a fresh shuffle.
-3. **Win.** Answer all 8 correctly to get confetti and "Perfect! 8/8". The quiz's play count goes up.
-4. **Play Casual.** Open **Everyday Synonyms**. Answers are checked instantly in the browser, and the server re-checks the whole run when it ends.
-5. **Sign in** (needs the Google setup below). Open **Creator Studio** and create a quiz with at least 5 questions. **Test play** it, then **Publish** it as _Unlisted_ and open its link in a private window to play as a guest. Back in the Studio, **Stats** shows that guest's run. Your own test plays are never counted.
+1. **Open the demo quiz.** On <http://localhost:8000>, press **Try a quiz**. It opens **Tricky English Words**, the seeded Strict quiz with 8 words and 6 seconds each. No account is needed.
+2. **Play with the keyboard.** Press **Start** or Enter. After the 3-2-1 countdown, answer with **W / A / S / D**. On a phone or tablet, the options are a 2×2 grid you tap.
+3. **Time out, then retry.** Let the timer run out on any word. The run ends with "Time's up", and the correct answer is not shown. Press **Play again** or Enter to start a new run with a fresh shuffle.
+4. **Other ways to lose.** A wrong pick ends the run with your pick in red. Switching tabs ends it with "You left the tab".
+5. **Win.** Answer all 8 correctly to get letter confetti and "Perfect!".
+6. **Casual mode.** Open **Everyday Synonyms**. Answers are checked instantly in the browser, and the server re-checks the whole run when it ends.
+
+Tests cover the timing edge and repeated answers, because they can't be checked reliably by hand:
+
+- `tests/Feature/StrictRunTest.php`, "accepts an answer at exactly the timer plus grace and times out 1 ms later": with a 2 s timer and 1.5 s grace, an answer at 3500 ms counts and one at 3501 ms is a timeout, on a frozen clock.
+- The same file, "rejects duplicate and stale answers without advancing or recounting".
+- `tests/Feature/CasualRunTest.php`, "accepts a log only once".
+
+### Signed in (needs the Google setup below)
+
+1. Sign in, open **Creator Studio** and press **New quiz**. Add at least 5 words, each with 4 meanings and the right one ticked, then press **Save draft**.
+2. Optionally **Test play** it. Your own plays are never counted.
+3. Back in the Studio, press **Publish** and choose **Unlisted**. Copy the quiz link.
+4. Open the link in a private window and play it as a guest.
+5. In the Studio, press **Stats** on the quiz. The guest's run shows in the totals, the per-word table and the players table, as "Guests".
 
 ## Google sign-in
 

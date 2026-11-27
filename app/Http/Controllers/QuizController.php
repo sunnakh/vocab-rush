@@ -26,7 +26,7 @@ class QuizController extends Controller
             return Inertia::render('quiz/Unavailable', ['title' => $quiz->title]);
         }
 
-        $quiz->load('creator:id,name,avatar_url')->loadCount('questions');
+        $quiz->load('creator:id,google_id,name,avatar_url')->loadCount('questions');
 
         $myStats = $user === null ? null : QuizUserStat::query()
             ->where(['user_id' => $user->id, 'quiz_id' => $quiz->id])
@@ -44,7 +44,7 @@ class QuizController extends Controller
                 'question_count' => $quiz->questions_count,
                 'upvotes_count' => $quiz->upvotes_count,
                 'runs_count' => $quiz->runs_count,
-                'creator' => ['name' => $quiz->creator->name, 'avatar_url' => $quiz->creator->avatar_url],
+                'creator' => $quiz->creator->creatorProfile(),
             ],
             'stats' => $quiz->hasEnoughRuns()
                 ? ['pass_rate' => $quiz->passRate(), 'avg_reached' => $quiz->avgReached()]

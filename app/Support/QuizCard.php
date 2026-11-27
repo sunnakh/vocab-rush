@@ -20,7 +20,7 @@ final class QuizCard
             'seconds_per_question' => $quiz->seconds_per_question,
             'upvotes_count' => $quiz->upvotes_count,
             'runs_count' => $quiz->runs_count,
-            'creator' => ['name' => $quiz->creator->name, 'avatar_url' => $quiz->creator->avatar_url],
+            'creator' => $quiz->creator->creatorProfile(),
         ];
     }
 }

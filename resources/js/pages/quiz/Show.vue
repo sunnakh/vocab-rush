@@ -1,17 +1,21 @@
 <script setup lang="ts">
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { useEventListener, useMediaQuery } from '@vueuse/core';
-import { computed, watch } from 'vue';
+import { computed, onUnmounted, ref, watch } from 'vue';
 import Confetti from '@/components/game/Confetti.vue';
+import CreatorRow from '@/components/game/CreatorRow.vue';
 import GameBoard from '@/components/game/GameBoard.vue';
 import ModeBadge from '@/components/game/ModeBadge.vue';
+import PipTimer from '@/components/game/PipTimer.vue';
 import QuizCardItem from '@/components/game/QuizCardItem.vue';
 import { useGame } from '@/composables/useGame';
+import { gameFocus } from '@/composables/useGameFocus';
 import { useSounds } from '@/composables/useSounds';
+import { count } from '@/lib/utils';
 import { redirect as googleSignIn } from '@/routes/auth/google';
 import { vote } from '@/routes/quizzes';
 import { index as studio } from '@/routes/studio';
-import type { QuizCard, QuizMode } from '@/types';
+import type { QuizCard, QuizCreator, QuizMode } from '@/types';
 
 type Quiz = {
     ulid: string;
@@ -24,7 +28,7 @@ type Quiz = {
     question_count: number;
     upvotes_count: number;
     runs_count: number;
-    creator: { name: string; avatar_url: string | null };
+    creator: QuizCreator;
 };
 
 const props = defineProps<{
@@ -55,6 +59,9 @@ const sounds = useSounds();
 
 const desktop = useMediaQuery('(hover: hover) and (pointer: fine)');
 const inGame = computed(() => phase.value !== 'idle');
+
+watch(inGame, (now) => (gameFocus.value = now));
+onUnmounted(() => (gameFocus.value = false));
 const passed = computed(() => result.value?.result === 'passed');
 
 const failureLabel = computed(() => {
@@ -62,11 +69,21 @@ const failureLabel = computed(() => {
         case 'timeout':
             return "Time's up";
         case 'focus_lost':
-            return 'Tab left';
+            return 'You left the tab';
         default:
             return null;
     }
 });
+
+// The countdown digits take the key colours in turn: 3 blue, 2 orange, 1 teal.
+const COUNTDOWN_COLOURS: Record<number, string> = {
+    3: 'text-key-w',
+    2: 'text-key-a',
+    1: 'text-key-s',
+};
+
+const KEYS = ['w', 'a', 's', 'd'];
+const held = ref<number | null>(null);
 
 useEventListener(window, 'keydown', (event: KeyboardEvent) => {
     if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) {
@@ -84,10 +101,18 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
     }
 
     // W / A / S / D on desktop only; touch layouts have no hotkeys.
-    const slot = ['w', 'a', 's', 'd'].indexOf(event.key.toLowerCase());
+    const slot = KEYS.indexOf(event.key.toLowerCase());
 
     if (desktop.value && slot !== -1) {
+        held.value = slot;
         game.choose(slot);
+    }
+});
+
+// The keycap stays pressed on screen while the real key is held down.
+useEventListener(window, 'keyup', (event: KeyboardEvent) => {
+    if (KEYS.indexOf(event.key.toLowerCase()) === held.value) {
+        held.value = null;
     }
 });
 
@@ -130,240 +155,417 @@ function percent(value: number): string {
 <template>
     <Head :title="quiz.title" />
 
-    <section v-if="!inGame" class="space-y-6">
-        <div class="space-y-3">
-            <div class="flex items-center gap-2">
+    <article v-if="!inGame" class="max-w-4xl space-y-8">
+        <header class="space-y-4">
+            <div class="flex flex-wrap items-center gap-2">
                 <ModeBadge :mode="quiz.mode" />
                 <span
                     v-if="quiz.status !== 'published'"
-                    class="rounded-full bg-muted px-2 py-0.5 text-xs"
-                    >{{ quiz.status }} · test play</span
+                    class="chip font-semibold"
+                    >Test play of your {{ quiz.status }} quiz</span
                 >
-                <span
-                    v-else-if="!quiz.is_listed"
-                    class="rounded-full bg-muted px-2 py-0.5 text-xs"
-                    >Unlisted</span
+                <span v-else-if="!quiz.is_listed" class="chip"
+                    >Unlisted, only people with the link can play</span
                 >
             </div>
-            <h1 class="text-3xl font-bold tracking-tight">{{ quiz.title }}</h1>
-            <p v-if="quiz.description" class="text-muted-foreground">
+            <h1 class="font-display text-5xl sm:text-6xl">
+                {{ quiz.title }}
+            </h1>
+            <p
+                v-if="quiz.description"
+                class="max-w-prose text-lg text-muted-foreground"
+            >
                 {{ quiz.description }}
             </p>
-            <div class="flex items-center gap-2 text-sm">
-                <img
-                    v-if="quiz.creator.avatar_url"
-                    :src="quiz.creator.avatar_url"
-                    alt=""
-                    class="size-6 rounded-full"
-                    referrerpolicy="no-referrer"
-                />
-                <span>{{ quiz.creator.name }}</span>
+            <p class="flex flex-wrap items-center gap-2 text-sm">
+                <CreatorRow :creator="quiz.creator" />
                 <Link
                     v-if="isCreator"
                     :href="studio.url()"
-                    class="text-muted-foreground underline"
-                    >Your quiz · Studio</Link
+                    class="ml-2 font-semibold underline underline-offset-4"
+                    >This is your quiz. Open the Studio</Link
                 >
+            </p>
+        </header>
+
+        <dl class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div class="rounded-2xl border-2 bg-card px-5 py-4">
+                <dt class="text-sm text-muted-foreground">Words</dt>
+                <dd class="mt-1 font-display text-3xl">
+                    {{ quiz.question_count }}
+                </dd>
             </div>
-            <div
-                class="flex flex-wrap items-center gap-3 text-sm text-muted-foreground"
-            >
-                <span>{{ quiz.question_count }} questions</span>
-                <span>{{ quiz.seconds_per_question }}s per question</span>
-                <span>{{ quiz.runs_count }} plays</span>
-                <template v-if="canVote">
+            <div class="rounded-2xl border-2 bg-card px-5 py-4">
+                <dt class="text-sm text-muted-foreground">Seconds each</dt>
+                <dd class="mt-1 font-display text-3xl">
+                    {{ quiz.seconds_per_question }}
+                </dd>
+            </div>
+            <div class="rounded-2xl border-2 bg-card px-5 py-4">
+                <dt class="text-sm text-muted-foreground">Plays</dt>
+                <dd class="mt-1 font-display text-3xl">
+                    {{ quiz.runs_count }}
+                </dd>
+            </div>
+            <div class="rounded-2xl border-2 bg-card px-5 py-4">
+                <dt class="text-sm text-muted-foreground">Upvotes</dt>
+                <dd class="mt-1">
                     <button
-                        v-if="signedIn"
+                        v-if="canVote && signedIn"
                         type="button"
-                        class="rounded-full border px-3 py-1 font-medium"
-                        :class="
-                            hasVoted &&
-                            'border-primary bg-primary text-primary-foreground'
-                        "
+                        class="btn h-10 min-h-0 px-3"
+                        :class="hasVoted && 'btn-primary'"
                         :aria-pressed="hasVoted"
                         @click="toggleVote"
                     >
-                        ▲ {{ quiz.upvotes_count }}
+                        <span aria-hidden="true">▲</span>
+                        <span class="font-display text-xl">{{
+                            quiz.upvotes_count
+                        }}</span>
+                        <span class="sr-only">{{
+                            hasVoted ? 'Remove upvote' : 'Upvote'
+                        }}</span>
                     </button>
                     <a
-                        v-else
+                        v-else-if="canVote"
                         :href="googleSignIn.url()"
-                        class="rounded-full border px-3 py-1 font-medium"
+                        class="btn h-10 min-h-0 px-3"
                         title="Sign in with Google to vote"
-                        >▲ {{ quiz.upvotes_count }}</a
+                        ><span aria-hidden="true">▲</span>
+                        <span class="font-display text-xl">{{
+                            quiz.upvotes_count
+                        }}</span></a
                     >
+                    <span v-else class="font-display text-3xl">{{
+                        quiz.upvotes_count
+                    }}</span>
+                </dd>
+            </div>
+        </dl>
+
+        <div class="grid gap-3 sm:grid-cols-2">
+            <section class="space-y-2 rounded-2xl border-2 bg-card p-5">
+                <h2 class="font-display text-lg">How others did</h2>
+                <template v-if="stats">
+                    <p>
+                        <span class="font-bold">{{
+                            percent(stats.pass_rate)
+                        }}</span>
+                        of runs get every word right.
+                    </p>
+                    <p class="text-muted-foreground">
+                        On average they reach word
+                        {{ stats.avg_reached.toFixed(1) }} of
+                        {{ quiz.question_count }}.
+                    </p>
                 </template>
-                <span v-else>▲ {{ quiz.upvotes_count }}</span>
-            </div>
+                <p v-else class="text-muted-foreground">
+                    Shown once 10 people have played.
+                </p>
+            </section>
+            <section
+                v-if="myStats"
+                class="space-y-2 rounded-2xl border-2 bg-card p-5"
+            >
+                <h2 class="flex items-center gap-2 font-display text-lg">
+                    Your record
+                    <span
+                        v-if="myStats.passed"
+                        class="chip bg-success font-sans font-bold text-background"
+                        >Passed</span
+                    >
+                </h2>
+                <p>
+                    Best run:
+                    <span class="font-bold"
+                        >{{ myStats.best_reached }} of
+                        {{ quiz.question_count }}</span
+                    >
+                </p>
+                <p class="text-muted-foreground">
+                    {{ count(myStats.attempts, 'attempt') }} so far
+                </p>
+            </section>
         </div>
 
-        <div class="grid gap-4 sm:grid-cols-2">
-            <div class="rounded-xl border bg-card p-4">
-                <p class="text-sm font-semibold">General stats</p>
-                <p v-if="stats" class="mt-2 text-sm">
-                    Pass rate {{ percent(stats.pass_rate) }} · Avg reached
-                    {{ stats.avg_reached.toFixed(1) }}/{{ quiz.question_count }}
-                </p>
-                <p v-else class="mt-2 text-sm text-muted-foreground">
-                    Not enough plays yet
-                </p>
-            </div>
-            <div v-if="myStats" class="rounded-xl border bg-card p-4">
-                <p class="text-sm font-semibold">Your stats</p>
-                <p class="mt-2 text-sm">
-                    {{ myStats.attempts }} attempts · Best
-                    {{ myStats.best_reached }}/{{ quiz.question_count }} ·
-                    {{ myStats.passed ? 'Passed ✓' : 'Not passed yet' }}
-                </p>
-            </div>
-        </div>
-
-        <div class="flex flex-col items-center gap-2 py-6">
+        <div class="flex flex-col items-start gap-3">
             <button
                 type="button"
-                class="rounded-2xl bg-primary px-12 py-5 text-2xl font-bold text-primary-foreground shadow-lg transition hover:scale-105"
+                class="btn h-14 btn-primary px-7 text-lg font-extrabold"
                 @click="game.start()"
             >
                 Start
+                <span v-if="desktop" class="kbd" aria-hidden="true">Enter</span>
             </button>
-            <p v-if="desktop" class="text-xs text-muted-foreground">
-                or press Enter · answer with W A S D
+            <p v-if="desktop" class="text-sm text-muted-foreground">
+                Answer with the W, A, S and D keys.
             </p>
-            <p v-if="game.error.value" class="text-sm text-rose-600">
+            <p v-if="game.error.value" class="font-semibold text-destructive">
                 {{ game.error.value }}
             </p>
         </div>
 
-        <section v-if="suggestions.length" class="space-y-3">
-            <h2 class="font-semibold">You might also like</h2>
-            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <section v-if="suggestions.length" class="space-y-4 pt-4">
+            <h2 class="font-display text-2xl">You might also like</h2>
+            <div
+                class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4"
+            >
                 <QuizCardItem
-                    v-for="s in suggestions"
+                    v-for="(s, i) in suggestions"
                     :key="s.ulid"
                     :quiz="s"
+                    :index="i"
                 />
             </div>
         </section>
-    </section>
+    </article>
 
-    <section v-else class="mx-auto max-w-2xl space-y-6">
-        <div class="flex items-center justify-between gap-3">
-            <h1 class="truncate font-semibold">{{ quiz.title }}</h1>
-            <div class="flex items-center gap-3">
+    <section v-else class="mx-auto flex max-w-5xl flex-col items-center gap-8">
+        <div class="flex w-full flex-wrap items-center gap-x-4 gap-y-2">
+            <p class="hidden min-w-0 items-center gap-3 sm:flex">
+                <span class="truncate text-muted-foreground">{{
+                    quiz.title
+                }}</span>
+                <ModeBadge :mode="quiz.mode" class="shrink-0" />
+            </p>
+            <div class="ml-auto flex shrink-0 items-center gap-4">
+                <span
+                    v-if="question && phase !== 'result'"
+                    class="font-semibold sm:text-lg"
+                    >Word
+                    <span class="font-mono">{{ question.index + 1 }}</span> of
+                    <span class="font-mono">{{ total }}</span></span
+                >
                 <button
                     type="button"
-                    class="text-sm text-muted-foreground"
-                    :aria-pressed="sounds.muted.value"
+                    class="btn text-sm"
+                    :aria-pressed="!sounds.muted.value"
                     @click="sounds.toggleMute()"
                 >
-                    {{ sounds.muted.value ? '🔇 Muted' : '🔊 Sound' }}
+                    <svg
+                        aria-hidden="true"
+                        class="size-[1.125rem]"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <path d="M4 9v6h4l5 4V5L8 9z" />
+                        <path
+                            v-if="sounds.muted.value"
+                            d="M17 9l5 6M22 9l-5 6"
+                        />
+                        <path v-else d="M16.5 8.5a5 5 0 010 7" />
+                    </svg>
+                    {{ sounds.muted.value ? 'Sound off' : 'Sound on' }}
                 </button>
-                <ModeBadge :mode="quiz.mode" />
             </div>
         </div>
 
         <div
             v-if="phase === 'countdown'"
-            class="flex h-64 items-center justify-center text-8xl font-black"
+            class="flex flex-col items-center gap-6 py-12"
+            aria-live="assertive"
         >
-            {{ countdown }}
+            <p
+                :key="countdown"
+                class="countdown font-display text-[11rem] leading-none"
+                :class="COUNTDOWN_COLOURS[countdown]"
+            >
+                {{ countdown }}
+            </p>
+            <p class="text-lg text-muted-foreground">
+                {{
+                    desktop
+                        ? 'Fingers on W, A, S and D.'
+                        : 'Tap the meaning you know.'
+                }}
+            </p>
         </div>
 
         <template v-else-if="question && phase !== 'result'">
-            <div class="flex items-center justify-between text-sm">
-                <span>Question {{ question.index + 1 }}/{{ total }}</span>
-                <span
-                    v-if="phase === 'checking'"
-                    class="animate-pulse text-muted-foreground"
-                    >checking…</span
-                >
-                <span v-else class="font-mono tabular-nums"
-                    >{{ (remainingMs / 1000).toFixed(1) }}s</span
-                >
-            </div>
-            <div class="h-2 overflow-hidden rounded-full bg-muted">
-                <div
-                    class="h-full bg-primary"
-                    :style="{
-                        width: `${(remainingMs / (seconds * 1000)) * 100}%`,
-                    }"
-                />
-            </div>
-            <p class="py-6 text-center text-3xl font-semibold">
+            <PipTimer :remaining-ms="remainingMs" :total-ms="seconds * 1000" />
+            <h1
+                class="max-w-full text-center font-display text-[clamp(3.25rem,10vw,8.5rem)] leading-[0.95] tracking-[-0.045em] break-words"
+            >
                 {{ question.prompt }}
-            </p>
+            </h1>
             <GameBoard
                 :options="question.options"
                 :desktop="desktop"
                 :disabled="phase !== 'playing'"
                 :picked="picked"
+                :held="held"
                 :wrong="false"
                 @choose="game.choose"
             />
+            <p class="text-sm text-muted-foreground">
+                {{
+                    desktop
+                        ? 'Press W, A, S or D, or click a block. Switching tabs ends the run.'
+                        : 'Tap a block. Switching apps ends the run.'
+                }}
+            </p>
         </template>
 
         <div
             v-else-if="phase === 'loading' || phase === 'checking'"
-            class="flex h-64 items-center justify-center text-muted-foreground"
+            class="py-24 text-lg text-muted-foreground"
+            aria-live="polite"
         >
-            Loading…
+            {{ phase === 'loading' ? 'Shuffling the words…' : 'Checking…' }}
         </div>
 
-        <div v-else-if="result" class="space-y-6 text-center">
+        <div
+            v-else-if="result"
+            class="flex w-full flex-col items-center gap-7 text-center"
+            aria-live="polite"
+        >
             <template v-if="passed">
                 <Confetti />
-                <p class="text-5xl font-black">
-                    Perfect! {{ result.total }}/{{ result.total }}
+                <p
+                    class="chip bg-success px-3 py-1 text-[0.9375rem] font-bold text-background"
+                >
+                    Passed
+                </p>
+                <h1 class="font-display text-7xl sm:text-8xl">Perfect!</h1>
+                <p class="text-lg text-muted-foreground">
+                    All {{ result.total }} words, no mistakes.
                 </p>
             </template>
 
             <template v-else-if="result.result === 'failed'">
-                <p
-                    v-if="failureLabel"
-                    class="text-4xl font-black text-rose-600"
-                >
-                    {{ failureLabel }}
-                </p>
-                <GameBoard
-                    v-else-if="question"
-                    :options="question.options"
-                    :desktop="desktop"
-                    :disabled="true"
-                    :picked="picked"
-                    :wrong="true"
-                />
-                <p class="text-2xl font-bold">
-                    Reached {{ result.reached }}/{{ result.total }}
-                </p>
+                <div class="flex flex-col items-center gap-2">
+                    <p
+                        class="chip bg-danger-soft px-3 py-1 text-[0.9375rem] font-bold text-destructive"
+                    >
+                        <svg
+                            aria-hidden="true"
+                            class="size-4"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="3"
+                            stroke-linecap="round"
+                        >
+                            <path d="M6 6l12 12M18 6L6 18" />
+                        </svg>
+                        Run over
+                    </p>
+                    <h1 class="font-display text-5xl sm:text-6xl">
+                        {{ failureLabel ?? 'Wrong answer' }}
+                    </h1>
+                    <p class="max-w-xl text-lg text-muted-foreground">
+                        <template v-if="result.reason === 'timeout'"
+                            >You ran out of time on word
+                            {{ (result.reached ?? 0) + 1 }}.</template
+                        >
+                        <template v-else-if="result.reason === 'focus_lost'"
+                            >Runs stop when the game is hidden, so nobody can
+                            look answers up.</template
+                        >
+                        <template v-else-if="question"
+                            >That's not what
+                            <strong class="text-foreground">{{
+                                question.prompt
+                            }}</strong>
+                            means. The right answer stays hidden.</template
+                        >
+                    </p>
+                </div>
+                <div v-if="!failureLabel && question" class="w-full max-w-3xl">
+                    <GameBoard
+                        :options="question.options"
+                        :desktop="desktop"
+                        :disabled="true"
+                        :picked="picked"
+                        :wrong="true"
+                    />
+                </div>
             </template>
 
-            <p v-else class="text-xl">This quiz is no longer available.</p>
+            <h1 v-else class="font-display text-4xl">
+                This quiz is no longer available.
+            </h1>
 
-            <p v-if="result.attempt" class="text-sm text-muted-foreground">
-                Attempt #{{ result.attempt }} · Best: {{ result.best }}/{{
-                    result.total
-                }}
-            </p>
-
-            <div
+            <dl
                 v-if="result.result !== 'abandoned'"
-                class="flex justify-center gap-3"
+                class="flex flex-wrap justify-center gap-3"
             >
+                <div
+                    v-if="result.result === 'failed'"
+                    class="rounded-2xl border-2 bg-card px-6 py-3.5"
+                >
+                    <dt class="text-sm text-muted-foreground">You got</dt>
+                    <dd class="font-display text-[1.75rem]">
+                        {{ result.reached }} of {{ result.total }} right
+                    </dd>
+                </div>
+                <div
+                    v-if="result.attempt"
+                    class="rounded-2xl border-2 bg-card px-6 py-3.5"
+                >
+                    <dt class="text-sm text-muted-foreground">Attempt</dt>
+                    <dd class="font-display text-[1.75rem]">
+                        {{ result.attempt }}
+                    </dd>
+                </div>
+                <div
+                    v-if="result.attempt"
+                    class="rounded-2xl border-2 bg-card px-6 py-3.5"
+                >
+                    <dt class="text-sm text-muted-foreground">Your best</dt>
+                    <dd class="font-display text-[1.75rem]">
+                        {{ result.best }} of {{ result.total }}
+                    </dd>
+                </div>
+            </dl>
+
+            <div class="flex flex-wrap justify-center gap-3">
                 <button
+                    v-if="result.result !== 'abandoned'"
                     type="button"
-                    class="rounded-xl bg-primary px-6 py-3 font-semibold text-primary-foreground"
+                    class="btn h-14 btn-primary px-6 text-lg font-extrabold"
                     @click="game.start()"
                 >
-                    Retry
+                    Play again
+                    <span v-if="desktop" class="kbd" aria-hidden="true"
+                        >Enter</span
+                    >
                 </button>
                 <button
                     type="button"
-                    class="rounded-xl border px-6 py-3 font-semibold"
+                    class="btn h-14 border-foreground px-6 text-lg"
                     @click="phase = 'idle'"
                 >
-                    Back to quiz
+                    Back to the quiz
                 </button>
             </div>
         </div>
     </section>
 </template>
+
+<style scoped>
+.countdown {
+    animation: tick 900ms ease-out both;
+}
+
+@keyframes tick {
+    from {
+        transform: scale(1.25);
+        opacity: 0;
+    }
+    30% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .countdown {
+        animation: none;
+    }
+}
+</style>

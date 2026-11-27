@@ -30,7 +30,7 @@ class Suggestions
             ->whereKeyNot($quiz->id)
             ->when($player->user, fn ($q, $user) => $q->where('user_id', '!=', $user->id))
             ->whereNotIn('id', $this->passedQuizIds($player))
-            ->with('creator:id,name,avatar_url')
+            ->with('creator:id,google_id,name,avatar_url')
             ->withCount('questions')
             ->get();
 

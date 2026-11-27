@@ -29,6 +29,23 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory;
 
+    /** The seeder's account that owns the demo quizzes. It never signs in; quizzes show it as Vocab Rush. */
+    public const OFFICIAL_GOOGLE_ID = 'demo-creator';
+
+    /**
+     * The public creator row on quiz cards and quiz pages. Expects `google_id` loaded.
+     *
+     * @return array{name: string, avatar_url: string|null, official: bool}
+     */
+    public function creatorProfile(): array
+    {
+        return [
+            'name' => $this->name,
+            'avatar_url' => $this->avatar_url,
+            'official' => $this->google_id === self::OFFICIAL_GOOGLE_ID,
+        ];
+    }
+
     /** @return HasMany<Quiz, $this> */
     public function quizzes(): HasMany
     {

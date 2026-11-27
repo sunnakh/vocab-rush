@@ -16,6 +16,7 @@ Route::get('auth/google/callback', [GoogleAuthController::class, 'callback'])->n
 Route::post('logout', [GoogleAuthController::class, 'logout'])->middleware('auth')->name('logout');
 
 Route::get('plays', PlaysController::class)->middleware('auth')->name('plays');
+Route::inertia('settings', 'Settings')->middleware('auth')->name('settings');
 
 Route::get('q/{quiz}', [QuizController::class, 'show'])->name('quizzes.show');
 Route::post('q/{quiz}/vote', VoteController::class)->middleware(['auth', 'throttle:vote'])->name('quizzes.vote');

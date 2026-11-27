@@ -2,6 +2,7 @@
 import { Head, Link } from '@inertiajs/vue3';
 import * as Studio from '@/actions/App/Http/Controllers/StudioController';
 import ModeBadge from '@/components/game/ModeBadge.vue';
+import { formatDate } from '@/lib/utils';
 import type { QuizMode } from '@/types';
 
 defineProps<{
@@ -32,82 +33,96 @@ function percent(value: number | null): string {
 </script>
 
 <template>
-    <Head :title="`Stats · ${quiz.title}`" />
+    <Head :title="`${quiz.title} stats`" />
 
-    <div class="space-y-8">
-        <div class="space-y-2">
+    <div class="space-y-10">
+        <header class="space-y-3">
             <Link
                 :href="Studio.index.url()"
-                class="text-sm text-muted-foreground"
-                >← Creator Studio</Link
+                class="text-sm text-muted-foreground underline-offset-4 hover:underline"
+                >Back to your quizzes</Link
             >
             <div class="flex flex-wrap items-center gap-3">
-                <h1 class="text-2xl font-bold">{{ quiz.title }}</h1>
+                <h1 class="font-display text-4xl">{{ quiz.title }}</h1>
                 <ModeBadge :mode="quiz.mode" />
-                <span
-                    v-if="selfReported"
-                    class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-300"
-                    title="Casual answers are checked in the player's browser, so timings and timeouts are reported by the client."
-                    >self-reported</span
+            </div>
+            <p class="text-muted-foreground">
+                Finished runs by other players. Your own plays aren't counted.
+                <span v-if="selfReported" class="mt-2 chip font-semibold"
+                    >Casual timings and timeouts are reported by the player's
+                    browser.</span
                 >
-            </div>
-            <p class="text-sm text-muted-foreground">
-                Your own plays are not counted.
             </p>
-        </div>
+        </header>
 
-        <section class="grid gap-4 sm:grid-cols-3">
-            <div class="rounded-xl border p-4">
-                <p class="text-sm text-muted-foreground">Runs</p>
-                <p class="text-3xl font-bold">{{ totals.runs }}</p>
+        <dl class="grid max-w-2xl grid-cols-3 gap-3">
+            <div class="rounded-2xl border-2 bg-card px-5 py-4">
+                <dt class="text-sm text-muted-foreground">Runs</dt>
+                <dd class="mt-1 font-display text-3xl">
+                    {{ totals.runs }}
+                </dd>
             </div>
-            <div class="rounded-xl border p-4">
-                <p class="text-sm text-muted-foreground">Unique players</p>
-                <p class="text-3xl font-bold">{{ totals.unique_players }}</p>
+            <div class="rounded-2xl border-2 bg-card px-5 py-4">
+                <dt class="text-sm text-muted-foreground">Players</dt>
+                <dd class="mt-1 font-display text-3xl">
+                    {{ totals.unique_players }}
+                </dd>
             </div>
-            <div class="rounded-xl border p-4">
-                <p class="text-sm text-muted-foreground">Pass rate</p>
-                <p class="text-3xl font-bold">
+            <div class="rounded-2xl border-2 bg-card px-5 py-4">
+                <dt class="text-sm text-muted-foreground">Pass rate</dt>
+                <dd class="mt-1 font-display text-3xl">
                     {{ percent(totals.pass_rate) }}
-                </p>
+                </dd>
             </div>
-        </section>
+        </dl>
 
         <section class="space-y-3">
-            <h2 class="font-semibold">Per question</h2>
-            <div class="overflow-x-auto rounded-xl border">
-                <table class="w-full text-sm">
-                    <thead class="bg-muted/50 text-left">
-                        <tr>
-                            <th class="p-3">Question</th>
-                            <th class="p-3">Correct</th>
-                            <th class="p-3">Most-picked wrong</th>
-                            <th class="p-3">Avg time</th>
-                            <th class="p-3">Wrong / timeout / tab left</th>
+            <h2 class="font-display text-2xl">Each word</h2>
+            <div class="overflow-x-auto rounded-2xl border-2 bg-card px-5">
+                <table class="w-full text-left text-sm">
+                    <thead class="text-muted-foreground">
+                        <tr class="border-b-2">
+                            <th class="py-3 pr-4 font-semibold">Word</th>
+                            <th class="py-3 pr-4 font-semibold">Right</th>
+                            <th class="py-3 pr-4 font-semibold">
+                                Wrong answer picked most
+                            </th>
+                            <th class="py-3 pr-4 font-semibold">Avg time</th>
+                            <th class="py-3 pr-4 font-semibold">
+                                Runs ended here
+                            </th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y">
-                        <tr v-for="(q, i) in questions" :key="i">
-                            <td class="p-3">{{ q.prompt }}</td>
-                            <td class="p-3">
+                    <tbody>
+                        <tr
+                            v-for="(q, i) in questions"
+                            :key="i"
+                            class="border-b last:border-0"
+                        >
+                            <td class="py-3 pr-4 font-display text-base">
+                                {{ q.prompt }}
+                            </td>
+                            <td class="py-3 pr-4 tabular-nums">
                                 {{ percent(q.correct_rate) }}
                                 <span class="text-muted-foreground"
-                                    >({{ q.answered }})</span
+                                    >of {{ q.answered }}</span
                                 >
                             </td>
-                            <td class="p-3">
-                                {{ q.most_picked_wrong ?? '—' }}
+                            <td class="py-3 pr-4">
+                                {{ q.most_picked_wrong ?? 'None yet' }}
                             </td>
-                            <td class="p-3">
+                            <td class="py-3 pr-4 tabular-nums">
                                 {{
                                     q.avg_time_ms === null
-                                        ? '—'
-                                        : `${(q.avg_time_ms / 1000).toFixed(1)}s`
+                                        ? 'None yet'
+                                        : `${(q.avg_time_ms / 1000).toFixed(1)} s`
                                 }}
                             </td>
-                            <td class="p-3">
-                                {{ q.wrong }} / {{ q.timeouts }} /
-                                {{ q.focus_lost }}
+                            <td class="py-3 pr-4 tabular-nums">
+                                <span :class="q.wrong > 0 && 'text-destructive'"
+                                    >{{ q.wrong }} wrong</span
+                                >, <span>{{ q.timeouts }} timed out</span>,
+                                <span>{{ q.focus_lost }} left the tab</span>
                             </td>
                         </tr>
                     </tbody>
@@ -116,32 +131,45 @@ function percent(value: number | null): string {
         </section>
 
         <section class="space-y-3">
-            <h2 class="font-semibold">Players</h2>
-            <p
-                v-if="players.length === 0"
-                class="text-sm text-muted-foreground"
-            >
-                No plays yet.
+            <h2 class="font-display text-2xl">Players</h2>
+            <p v-if="players.length === 0" class="text-muted-foreground">
+                Nobody has finished a run yet.
             </p>
-            <div v-else class="overflow-x-auto rounded-xl border">
-                <table class="w-full text-sm">
-                    <thead class="bg-muted/50 text-left">
-                        <tr>
-                            <th class="p-3">Player</th>
-                            <th class="p-3">Attempts</th>
-                            <th class="p-3">Best</th>
-                            <th class="p-3">First pass</th>
+            <div
+                v-else
+                class="overflow-x-auto rounded-2xl border-2 bg-card px-5"
+            >
+                <table class="w-full text-left text-sm">
+                    <thead class="text-muted-foreground">
+                        <tr class="border-b-2">
+                            <th class="py-3 pr-4 font-semibold">Player</th>
+                            <th class="py-3 pr-4 font-semibold">Attempts</th>
+                            <th class="py-3 pr-4 font-semibold">Best</th>
+                            <th class="py-3 pr-4 font-semibold">First pass</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y">
-                        <tr v-for="(player, i) in players" :key="i">
-                            <td class="p-3">{{ player.name }}</td>
-                            <td class="p-3">{{ player.attempts }}</td>
-                            <td class="p-3">
-                                {{ player.best_reached }}/{{ questions.length }}
+                    <tbody>
+                        <tr
+                            v-for="(player, i) in players"
+                            :key="i"
+                            class="border-b last:border-0"
+                        >
+                            <td class="py-3 pr-4 font-medium">
+                                {{ player.name }}
                             </td>
-                            <td class="p-3">
-                                {{ player.first_passed_at ?? '—' }}
+                            <td class="py-3 pr-4 tabular-nums">
+                                {{ player.attempts }}
+                            </td>
+                            <td class="py-3 pr-4 tabular-nums">
+                                {{ player.best_reached }} of
+                                {{ questions.length }}
+                            </td>
+                            <td class="py-3 pr-4 tabular-nums">
+                                {{
+                                    player.first_passed_at
+                                        ? formatDate(player.first_passed_at)
+                                        : 'Not yet'
+                                }}
                             </td>
                         </tr>
                     </tbody>
