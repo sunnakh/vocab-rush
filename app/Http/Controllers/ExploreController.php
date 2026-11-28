@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Enums\QuizMode;
 use App\Enums\QuizStatus;
 use App\Models\Quiz;
+use App\Models\QuizUserStat;
+use App\Models\User;
 use App\Support\QuizCard;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -43,7 +45,79 @@ class ExploreController extends Controller
             'quizzes' => $quizzes,
             'filters' => $filters,
             'featured' => $filters['search'] === '' ? $this->featured() : null,
+            'player' => $filters['search'] === '' && $request->user() ? $this->player($request->user()) : null,
         ]);
+    }
+
+    /**
+     * The signed-in landing panel: the quiz to play next, the player's record, and totals for
+     * the quizzes they made (null when they have made none). Only the viewer's own data.
+     *
+     * @return array{
+     *     next: array{ulid: string, title: string, question_count: int, best_reached: int, attempts: int}|null,
+     *     record: array{played: int, passed: int, runs: int},
+     *     creator: array{published: int, plays: int}|null,
+     * }
+     */
+    private function player(User $user): array
+    {
+        $stats = QuizUserStat::query()
+            ->where('user_id', $user->id)
+            ->with(['quiz' => fn ($q) => $q->select('id', 'ulid', 'title', 'status')->withCount('questions')])
+            ->latest('last_played_at')
+            ->get();
+
+        // The latest quiz they haven't passed yet, or else one they haven't played.
+        $unpassed = $stats->first(fn (QuizUserStat $stat) => ! $stat->passed && $stat->quiz->status === QuizStatus::Published);
+        $next = $unpassed
+            ? [
+                'ulid' => $unpassed->quiz->ulid,
+                'title' => $unpassed->quiz->title,
+                'question_count' => $unpassed->quiz->questions_count,
+                'best_reached' => $unpassed->best_reached,
+                'attempts' => $unpassed->attempts,
+            ]
+            : $this->unplayed($user, $stats->pluck('quiz_id')->all());
+
+        $own = Quiz::query()->where('user_id', $user->id);
+
+        return [
+            'next' => $next,
+            'record' => [
+                'played' => $stats->count(),
+                'passed' => $stats->where('passed', true)->count(),
+                'runs' => (int) $stats->sum('attempts'),
+            ],
+            'creator' => (clone $own)->exists()
+                ? [
+                    'published' => (clone $own)->where('status', QuizStatus::Published)->count(),
+                    'plays' => (int) (clone $own)->where('status', QuizStatus::Published)->sum('runs_count'),
+                ]
+                : null,
+        ];
+    }
+
+    /**
+     * The most-played listed quiz the user hasn't played and didn't make.
+     *
+     * @param  array<int, int>  $playedIds
+     * @return array{ulid: string, title: string, question_count: int, best_reached: int, attempts: int}|null
+     */
+    private function unplayed(User $user, array $playedIds): ?array
+    {
+        $quiz = Quiz::query()
+            ->where('status', QuizStatus::Published)
+            ->where('is_listed', true)
+            ->where('user_id', '!=', $user->id)
+            ->whereNotIn('id', $playedIds)
+            ->withCount('questions')
+            ->orderByDesc('runs_count')
+            ->orderBy('id')
+            ->first(['id', 'ulid', 'title']);
+
+        return $quiz
+            ? ['ulid' => $quiz->ulid, 'title' => $quiz->title, 'question_count' => $quiz->questions_count, 'best_reached' => 0, 'attempts' => 0]
+            : null;
     }
 
     /**

@@ -4,10 +4,11 @@ import QuizCardItem from '@/components/game/QuizCardItem.vue';
 import CreatorCallout from '@/components/landing/CreatorCallout.vue';
 import HeroDemo from '@/components/landing/HeroDemo.vue';
 import HowItWorks from '@/components/landing/HowItWorks.vue';
+import WelcomePanel from '@/components/landing/WelcomePanel.vue';
 import { computed } from 'vue';
 import { home } from '@/routes';
 import { show as quizShow } from '@/routes/quizzes';
-import type { Paginated, QuizCard } from '@/types';
+import type { Paginated, PlayerHome, QuizCard } from '@/types';
 
 type Filters = { sort: string; mode: string | null; search: string };
 
@@ -16,6 +17,8 @@ const props = defineProps<{
     filters: Filters;
     /** The quiz behind "Try a quiz"; null when no listed Strict quiz is published. */
     featured: { ulid: string; title: string } | null;
+    /** Signed-in players get their own panel instead of the guest hero. */
+    player: PlayerHome | null;
 }>();
 
 // The landing hero sits on the first page of the default view only; search results stay focused.
@@ -54,8 +57,9 @@ function apply(change: Partial<Filters>): void {
     <Head title="Explore" />
 
     <div class="space-y-7">
+        <WelcomePanel v-if="showHero && player" :home="player" />
         <section
-            v-if="showHero"
+            v-else-if="showHero"
             aria-labelledby="hero-title"
             class="flex items-center gap-10 rounded-3xl bg-[#17151f] px-5 py-6 text-[#f4f2fa] sm:px-10 sm:py-9 dark:border-2 dark:border-border"
         >
@@ -199,8 +203,9 @@ function apply(change: Partial<Filters>): void {
         </nav>
 
         <template v-if="showHero">
-            <HowItWorks class="pt-6" />
-            <CreatorCallout />
+            <!-- Players who have finished a run already know how it works. -->
+            <HowItWorks v-if="!player?.record.played" class="pt-6" />
+            <CreatorCallout :stats="player?.creator" />
         </template>
     </div>
 </template>
