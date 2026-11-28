@@ -90,8 +90,17 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
         return;
     }
 
+    // Typing in a field (such as the search box) never drives the game.
+    const target = event.target instanceof Element ? event.target : null;
+
+    if (target?.closest('input, textarea, select, [contenteditable]')) {
+        return;
+    }
+
+    // Enter on a focused link or button keeps its own action.
     if (
         event.key === 'Enter' &&
+        !target?.closest('a[href], button') &&
         (phase.value === 'idle' || phase.value === 'result')
     ) {
         event.preventDefault();
