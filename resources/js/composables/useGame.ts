@@ -20,7 +20,12 @@ export type GameQuestion = { index: number; prompt: string; options: string[] };
 export type FailureReason = 'wrong_answer' | 'timeout' | 'focus_lost';
 
 export type RunResult = {
-    result: 'passed' | 'failed' | 'abandoned';
+    /** `interrupted`: the run stopped on our side (no response, or the server refused the request). */
+    result: 'passed' | 'failed' | 'abandoned' | 'interrupted';
+    /** Why an interrupted run stopped, in words for the player. */
+    message?: string;
+    /** True when no response arrived, false when the server refused the request. */
+    offline?: boolean;
     reason?: FailureReason | null;
     reached?: number;
     total?: number;
@@ -79,6 +84,14 @@ async function sha256(text: string): Promise<string> {
 }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const NOT_STARTED =
+    "Couldn't reach the server, so the run didn't start. Check your connection and start a new run.";
+
+// The server may have saved the answer before the response was lost, so the run's outcome is
+// unknown. It is never resent: a new run is the only way on.
+const UNCONFIRMED =
+    "The connection dropped before the server replied, so this run can't be finished. Check your connection and start a new run.";
 
 /**
  * One quiz run, either mode.
@@ -150,7 +163,24 @@ export function useGame(quizUlid: string, mode: QuizMode) {
         });
     }
 
+    function interrupt(message: string, offline = true): void {
+        stopTimer();
+        result.value = { result: 'interrupted', message, offline };
+        phase.value = 'result';
+    }
+
+    /** The server refused the request: show its reason when it gave one. */
+    function refused(data: unknown): string {
+        const reason = (data as { message?: string }).message;
+
+        return `${reason ? `${reason} ` : ''}Start a new run to play again.`;
+    }
+
     function fail(status: number, data: unknown): void {
+        if (status === 0) {
+            return interrupt(NOT_STARTED);
+        }
+
         phase.value = 'idle';
         error.value =
             status === 429
@@ -258,11 +288,12 @@ export function useGame(quizUlid: string, mode: QuizMode) {
                 : { index, displayed_index: given.displayedIndex },
         );
 
-        if (status !== 200) {
-            phase.value = 'result';
-            result.value = { result: 'abandoned' };
+        if (status === 0) {
+            return interrupt(UNCONFIRMED);
+        }
 
-            return;
+        if (status !== 200) {
+            return interrupt(refused(data), false);
         }
 
         if (data.result === 'correct') {
@@ -300,7 +331,15 @@ export function useGame(quizUlid: string, mode: QuizMode) {
             { log },
         );
 
-        result.value = status === 200 ? data : { result: 'abandoned' };
+        if (status === 0) {
+            return interrupt(UNCONFIRMED);
+        }
+
+        if (status !== 200) {
+            return interrupt(refused(data), false);
+        }
+
+        result.value = data;
         phase.value = 'result';
     }
 

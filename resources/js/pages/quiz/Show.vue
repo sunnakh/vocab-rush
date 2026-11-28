@@ -130,8 +130,10 @@ watch(phase, (now, before) => {
             sounds.playFail();
         }
 
-        // Refresh plays and personal stats once a run ends.
-        router.reload({ only: ['quiz', 'stats', 'myStats'] });
+        // Refresh plays and personal stats once a run ends. An interrupted run changed nothing we know of.
+        if (result.value?.result !== 'interrupted') {
+            router.reload({ only: ['quiz', 'stats', 'myStats'] });
+        }
     }
 
     if (now === 'idle' && before !== 'idle') {
@@ -486,12 +488,32 @@ function percent(value: number): string {
                 </div>
             </template>
 
+            <div
+                v-else-if="result.result === 'interrupted'"
+                class="flex flex-col items-center gap-2"
+                role="alert"
+            >
+                <p class="chip px-3 py-1 text-[0.9375rem] font-bold">
+                    Run stopped
+                </p>
+                <h1 class="font-display text-5xl sm:text-6xl">
+                    {{
+                        result.offline
+                            ? 'Connection problem'
+                            : "This run can't continue"
+                    }}
+                </h1>
+                <p class="max-w-xl text-lg text-muted-foreground">
+                    {{ result.message }}
+                </p>
+            </div>
+
             <h1 v-else class="font-display text-4xl">
                 This quiz is no longer available.
             </h1>
 
             <dl
-                v-if="result.result !== 'abandoned'"
+                v-if="result.result === 'passed' || result.result === 'failed'"
                 class="flex flex-wrap justify-center gap-3"
             >
                 <div
@@ -530,7 +552,11 @@ function percent(value: number): string {
                     class="btn h-14 btn-primary px-6 text-lg font-extrabold"
                     @click="game.start()"
                 >
-                    Play again
+                    {{
+                        result.result === 'interrupted'
+                            ? 'Start a new run'
+                            : 'Play again'
+                    }}
                     <span v-if="desktop" class="kbd" aria-hidden="true"
                         >Enter</span
                     >
