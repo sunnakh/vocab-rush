@@ -29,7 +29,7 @@ class HandleInertiaRequests extends Middleware
             // Only public fields: the email is never sent to the browser.
             'auth' => ['user' => $user?->only('id', 'name', 'avatar_url')],
             'recentPlays' => fn () => $user === null ? [] : QuizUserStat::query()
-                ->with('quiz:id,ulid,title,status')
+                ->with(['quiz' => fn ($q) => $q->select('id', 'ulid', 'title', 'status')->withCount('questions')])
                 ->where('user_id', $user->id)
                 ->latest('last_played_at')
                 ->limit(5)
@@ -38,6 +38,8 @@ class HandleInertiaRequests extends Middleware
                     'ulid' => $stat->quiz->ulid,
                     'title' => $stat->quiz->title,
                     'passed' => $stat->passed,
+                    'best_reached' => $stat->best_reached,
+                    'question_count' => $stat->quiz->questions_count,
                     'available' => $stat->quiz->status === QuizStatus::Published,
                 ]),
         ];

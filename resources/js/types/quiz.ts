@@ -22,7 +22,22 @@ export type RecentPlay = {
     ulid: string;
     title: string;
     passed: boolean;
+    best_reached: number;
+    question_count: number;
     available: boolean;
+};
+
+/** The signed-in landing panel on Explore. */
+export type PlayerHome = {
+    next: {
+        ulid: string;
+        title: string;
+        question_count: number;
+        best_reached: number;
+        attempts: number;
+    } | null;
+    record: { played: number; passed: number; runs: number };
+    creator: { published: number; plays: number } | null;
 };
 
 export type Paginated<T> = {

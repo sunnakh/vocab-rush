@@ -2,6 +2,7 @@
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { useDebounceFn } from '@vueuse/core';
 import { computed, ref, watch } from 'vue';
+import BestBar from '@/components/game/BestBar.vue';
 import KeyMark from '@/components/game/KeyMark.vue';
 import SiteFooter from '@/components/layout/SiteFooter.vue';
 import ThemeToggle from '@/components/layout/ThemeToggle.vue';
@@ -236,31 +237,46 @@ const searchSoon = useDebounceFn(runSearch, 300);
                             <Link
                                 v-if="play.available"
                                 :href="quizShow.url(play.ulid)"
-                                class="flex items-center gap-2 rounded-lg px-2 py-1.5 font-medium hover:bg-muted"
+                                class="flex flex-col gap-1.5 rounded-lg px-2 py-2 hover:bg-muted"
                             >
-                                <span
-                                    class="grid size-5 shrink-0 place-items-center rounded-md text-xs"
-                                    :class="
-                                        play.passed
-                                            ? 'bg-success text-background'
-                                            : 'bg-muted'
-                                    "
-                                    :aria-label="
-                                        play.passed ? 'Passed' : undefined
-                                    "
-                                    >{{ play.passed ? '✓' : '' }}</span
-                                >
-                                <span class="truncate">{{ play.title }}</span>
+                                <span class="flex items-center gap-2">
+                                    <span class="truncate font-medium">{{
+                                        play.title
+                                    }}</span>
+                                    <svg
+                                        v-if="play.passed"
+                                        class="size-4 shrink-0 text-success"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="3"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        role="img"
+                                        aria-label="Passed"
+                                    >
+                                        <path d="M5 12.5l4.5 4.5L19 7.5" />
+                                    </svg>
+                                </span>
+                                <span class="flex items-center gap-2">
+                                    <BestBar
+                                        :reached="play.best_reached"
+                                        :total="play.question_count"
+                                        small
+                                    />
+                                    <span
+                                        class="shrink-0 text-xs text-muted-foreground tabular-nums"
+                                        >{{ play.best_reached }} of
+                                        {{ play.question_count }}</span
+                                    >
+                                </span>
                             </Link>
                             <span
                                 v-else
-                                class="flex items-center gap-2 px-2 py-1.5 text-muted-foreground"
+                                class="block px-2 py-2 text-muted-foreground"
                                 :title="`${play.title} is no longer available`"
                             >
-                                <span
-                                    class="size-5 shrink-0 rounded-md bg-muted"
-                                />
-                                <span class="truncate line-through">{{
+                                <span class="block truncate line-through">{{
                                     play.title
                                 }}</span>
                                 <span class="sr-only">(unavailable)</span>
