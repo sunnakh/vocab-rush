@@ -271,7 +271,7 @@ function percent(value: number): string {
                     </p>
                 </template>
                 <p v-else class="text-muted-foreground">
-                    Shown once 10 people have played.
+                    Not enough plays yet.
                 </p>
             </section>
             <section
