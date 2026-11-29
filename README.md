@@ -2,6 +2,8 @@
 
 A gamified vocabulary quiz app: timed, sudden-death, multiple-choice quizzes that anyone can play, plus a Creator Studio for signed-in users. Built from the spec in [`docs/quiz-prd-v2.pdf`](docs/quiz-prd-v2.pdf). Where the spec left something open, the choice is recorded in [`docs/spec-decisions.md`](docs/spec-decisions.md).
 
+**Live demo:** <https://vocab-rush-d02a32ccacec.herokuapp.com>. Play as a guest, or sign in with Google to use the Creator Studio. The walkthrough below works the same there as on localhost.
+
 **Stack:** Laravel 13, Inertia 3, Vue 3.5 + TypeScript, Tailwind 4, Wayfinder, PostgreSQL 18. Pest feature tests run on in-memory SQLite.
 
 ## Setup
@@ -86,6 +88,17 @@ Strict mode is checked on the server. Most of the logic is in [`app/Services/Run
 - **Unpublishing.** If a quiz is unpublished, other players' open runs are closed as `abandoned` on their next request.
 - **Casual mode.** The browser gets every question plus `sha256(salt:question_id:correct_text)`. It shuffles, times and checks answers itself. When the run ends it submits the answer log, and the server re-checks every answer against the real ones. Logs with unknown or repeated questions, or entries after the run ended, are rejected. Reported timings are trusted, so creator analytics label Casual results "self-reported".
 
+## Deployment
+
+The live demo runs on Heroku and deploys from `main` after CI passes.
+
+- **Buildpacks:** `heroku/php` first, then `heroku/nodejs`. The Vite build runs `php artisan wayfinder:generate`, so PHP has to be installed first.
+- **Database:** Heroku Postgres. `config/database.php` falls back to Heroku's `DATABASE_URL`.
+- **Procfile:** Apache serves `public/`, and the release phase runs `php artisan migrate --force` on every deploy.
+- **Config vars:** `APP_KEY`, `APP_NAME`, `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, `DB_CONNECTION=pgsql`, `LOG_CHANNEL=errorlog`, `SESSION_SECURE_COOKIE=true` and the three `GOOGLE_*` values.
+- **HTTPS:** Heroku's router ends HTTPS, so `bootstrap/app.php` trusts its forwarded headers.
+- **Demo data:** the quizzes were loaded once with `php artisan db:seed --force`.
+
 ## Known limitations
 
 - **Unfinished runs.** A run the player never comes back to stays `in_progress` and isn't counted. Starting another run on the same quiz closes it, as a timeout if it's past its deadline, otherwise as abandoned.
@@ -93,4 +106,3 @@ Strict mode is checked on the server. Most of the logic is in [`app/Services/Run
 - **No browser tests.** The spec rules them out, so layouts, focus loss, the countdown, confetti and sound are not covered by automated tests and need a manual check.
 - **Sounds are placeholders.** The tones in `resources/sounds/` are to be replaced with the real effects.
 - **Shared networks.** Guests are rate-limited per cookie and per IP, so many guests behind one IP share a limit.
-- **No production deployment** is defined yet.
