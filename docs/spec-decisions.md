@@ -84,4 +84,5 @@ counters, `quiz_user_stats`, the sidebar, My plays and all Studio analytics.
 | Status codes         | A draft opened by anyone but its creator returns `404`. An unpublished quiz shows "This quiz is no longer available". A request to a finished run returns `409`. |
 | Sound                | The game loop starts on the Start click, because browsers block autoplay before it.                                                                              |
 | Docker               | `docker.md` is not in the repo. The Compose setup follows PRD §2 and is documented in the README.                                                                |
-| Seed data            | A demo creator with one published, listed Strict quiz and one Casual quiz, playable as a guest without OAuth.                                                    |
+| Seed data            | The official Vocab Rush account with ten published, listed quizzes (Strict and Casual), playable as a guest without OAuth.                                       |
+| Guest sidebar        | Left out. Guests get Explore at full width, with **Sign in with Google** in the top bar, so the first screen is about playing.                                   |

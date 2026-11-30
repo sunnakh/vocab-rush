@@ -22,7 +22,7 @@ docker compose exec app npm run build
 
 Open <http://localhost:8000>.
 
-The seeder creates a demo creator with two published quizzes, one Strict and one Casual, and prints their URLs. To reset the data: `docker compose exec app php artisan migrate:fresh --seed`.
+The seeder creates the official Vocab Rush account with ten published quizzes, Strict and Casual, and prints the URLs of the two used in the walkthrough. To reset the data: `docker compose exec app php artisan migrate:fresh --seed`.
 
 For hot reload while developing, run `docker compose exec app npm run dev`. The Vite dev server runs inside `app`, because Wayfinder's plugin calls `php artisan`.
 
@@ -57,6 +57,18 @@ Tests cover the timing edge and repeated answers, because they can't be checked 
 3. Back in the Studio, press **Publish** and choose **Unlisted**. Copy the quiz link.
 4. Open the link in a private window and play it as a guest.
 5. In the Studio, press **Stats** on the quiz. The guest's run shows in the totals, the per-word table and the players table, as "Guests".
+
+## Where to look in the code
+
+| Rule                                                         | Code                                                                                           | Test                                                                                                                                  |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Strict timing: the server clock decides, with 1.5 s of grace | [`RunService::answerStrict`](app/Services/RunService.php#L139)                                 | [3500 ms counts, 3501 ms times out](tests/Feature/StrictRunTest.php#L88)                                                              |
+| No answer data in Strict payloads                            | [`RunService::strictQuestion`](app/Services/RunService.php#L198)                               | [only the current question is sent](tests/Feature/StrictRunTest.php#L43)                                                              |
+| Casual re-check of the answer log                            | [`RunService::submitCasual`](app/Services/RunService.php#L75)                                  | [tampered log rejected](tests/Feature/CasualRunTest.php#L53), [late answer is a timeout](tests/Feature/CasualRunTest.php#L82)         |
+| End-of-run bookkeeping in one transaction                    | [`RunService::finish`](app/Services/RunService.php#L252)                                       | [counted once](tests/Feature/StrictRunTest.php#L54), [creator's runs never counted](tests/Feature/StrictRunTest.php#L190)             |
+| Run ownership (user or guest cookie)                         | [`Player::owns`](app/Support/Player.php#L31)                                                   | [only the owner can answer](tests/Feature/StrictRunTest.php#L144)                                                                     |
+| Lifecycle: immutability and unpublishing                     | [`QuizPolicy`](app/Policies/QuizPolicy.php), [`QuizPublisher`](app/Services/QuizPublisher.php) | [immutable once published](tests/Feature/QuizLifecycleTest.php#L106), [unpublish abandons runs](tests/Feature/StrictRunTest.php#L178) |
+| Suggestions: score and per-creator cap                       | [`Suggestions::for`](app/Services/Suggestions.php#L23)                                         | [scoring](tests/Feature/SuggestionsTest.php#L13), [12 max, 3 per creator](tests/Feature/SuggestionsTest.php#L27)                      |
 
 ## Google sign-in
 
