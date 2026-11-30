@@ -9,14 +9,14 @@ use App\Models\User;
 use App\Services\QuizPublisher;
 use Database\Seeders\DatabaseSeeder;
 
-it('seeds ten publishable demo quizzes from three creators, even when run twice', function () {
+it('seeds ten publishable demo quizzes, even when run twice', function () {
     $this->seed(DatabaseSeeder::class);
     $this->seed(DatabaseSeeder::class);
 
     $quizzes = Quiz::query()->with('questions')->orderBy('id')->get();
 
     expect($quizzes)->toHaveCount(10)
-        ->and($quizzes->pluck('user_id')->unique())->toHaveCount(3)
+        ->and($quizzes->pluck('user_id')->unique())->toHaveCount(1)
         ->and($quizzes->pluck('mode')->unique()->all())->toEqualCanonicalizing([QuizMode::Strict, QuizMode::Casual])
         ->and($quizzes->pluck('status')->unique()->all())->toBe([QuizStatus::Published])
         ->and($quizzes->first()->title)->toBe('Tricky English Words');
@@ -25,7 +25,7 @@ it('seeds ten publishable demo quizzes from three creators, even when run twice'
     $quizzes->each(fn (Quiz $quiz) => app(QuizPublisher::class)->assertPublishable($quiz));
 });
 
-it('keeps the demo accounts, their quizzes and stats when the seeder runs again', function () {
+it('keeps the demo account, its quizzes and their stats when the seeder runs again', function () {
     $this->seed(DatabaseSeeder::class);
     $quiz = Quiz::query()->where('title', 'Tricky English Words')->sole();
     $quiz->update(['runs_count' => 7, 'passes_count' => 2]);
@@ -33,8 +33,7 @@ it('keeps the demo accounts, their quizzes and stats when the seeder runs again'
 
     $this->seed(DatabaseSeeder::class);
 
-    expect(User::query()->count())->toBe(3)
-        ->and($quiz->creator->refresh())->name->toBe('Vocab Rush')
+    expect(User::query()->sole())->name->toBe('Vocab Rush')
         ->and(Quiz::query()->count())->toBe(10)
         ->and($quiz->refresh())->runs_count->toBe(7)->passes_count->toBe(2);
 });

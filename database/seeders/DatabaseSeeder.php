@@ -15,9 +15,11 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $official = $this->creator(User::OFFICIAL_GOOGLE_ID, 'Vocab Rush', 'demo-creator@vocab-rush.test');
-        $lexiLab = $this->creator('demo-lexi-lab', 'Lexi Lab', 'lexi-lab@vocab-rush.test');
-        $wordNerd = $this->creator('demo-word-nerd', 'Word Nerd', 'word-nerd@vocab-rush.test');
+        // updateOrCreate keeps the same account (and its quizzes and stats) on a rerun, only renaming it.
+        $official = User::query()->updateOrCreate(
+            ['email' => 'demo-creator@vocab-rush.test'],
+            ['google_id' => User::OFFICIAL_GOOGLE_ID, 'name' => 'Vocab Rush'],
+        );
 
         // Seeded first, so it stays the oldest Strict quiz behind the landing "Try a quiz" button.
         $strict = $this->quiz($official, QuizMode::Strict, 'Tricky English Words', 'Pick the meaning. One mistake and the run is over.', 6, [
@@ -73,7 +75,7 @@ class DatabaseSeeder extends Seeder
             ['Victory', ['Defeat', 'Triumph', 'Battle', 'Glory']],
         ]);
 
-        $this->quiz($lexiLab, QuizMode::Strict, 'Phrasal Verbs', 'Common phrasal verbs. Pick what each one means.', 7, [
+        $this->quiz($official, QuizMode::Strict, 'Phrasal Verbs', 'Common phrasal verbs. Pick what each one means.', 7, [
             ['Put off', ['Postpone', 'Tolerate', 'Mention', 'Invent']],
             ['Give up', ['Stop trying', 'Distribute', 'Return', 'Reveal']],
             ['Look into', ['Investigate', 'Admire', 'Despise', 'Wait eagerly for']],
@@ -84,7 +86,7 @@ class DatabaseSeeder extends Seeder
             ['Call off', ['Cancel', 'Phone back', 'Shout loudly', 'Visit']],
         ]);
 
-        $this->quiz($lexiLab, QuizMode::Casual, 'Everyday Idioms', 'What does the idiom really mean?', 8, [
+        $this->quiz($official, QuizMode::Casual, 'Everyday Idioms', 'What does the idiom really mean?', 8, [
             ['Break the ice', ['Start a conversation in an awkward situation', 'Cause trouble', 'Win easily', 'Fail suddenly']],
             ['A piece of cake', ['Very easy', 'A small reward', 'An unfair share', 'A late arrival']],
             ['Under the weather', ['Slightly ill', 'Very busy', 'Out of danger', 'Feeling proud']],
@@ -95,7 +97,7 @@ class DatabaseSeeder extends Seeder
             ['On the fence', ['Undecided', 'In trouble', 'Very confident', 'Hiding']],
         ]);
 
-        $this->quiz($lexiLab, QuizMode::Strict, 'Make or Do?', 'Pick the verb that completes the phrase.', 6, [
+        $this->quiz($official, QuizMode::Strict, 'Make or Do?', 'Pick the verb that completes the phrase.', 6, [
             ['___ a mistake', ['Make', 'Do', 'Take', 'Get']],
             ['___ your homework', ['Do', 'Make', 'Take', 'Give']],
             ['___ a decision', ['Make', 'Do', 'Give', 'Put']],
@@ -106,7 +108,7 @@ class DatabaseSeeder extends Seeder
             ['___ the bed', ['Make', 'Do', 'Take', 'Pay']],
         ]);
 
-        $this->quiz($wordNerd, QuizMode::Casual, 'Business English Basics', 'Words from meetings, emails and reports.', 8, [
+        $this->quiz($official, QuizMode::Casual, 'Business English Basics', 'Words from meetings, emails and reports.', 8, [
             ['Deadline', ['The latest time to finish', 'The start of a project', 'A line in a contract', 'A meeting agenda']],
             ['Revenue', ['Income a business earns', 'Money owed to suppliers', 'A tax refund', 'Office expenses']],
             ['Negotiate', ['Discuss to reach an agreement', 'Refuse an offer', 'Sign a contract alone', 'Advertise a product']],
@@ -116,7 +118,7 @@ class DatabaseSeeder extends Seeder
             ['Profit margin', ['Share of revenue kept as profit', 'Total sales', 'Size of the office', 'Number of employees']],
         ]);
 
-        $this->quiz($wordNerd, QuizMode::Strict, 'Commonly Confused Words', 'They look alike. Pick the word that fits the meaning.', 7, [
+        $this->quiz($official, QuizMode::Strict, 'Commonly Confused Words', 'They look alike. Pick the word that fits the meaning.', 7, [
             ['To influence something', ['Affect', 'Effect', 'Effort', 'Infect']],
             ['A result or consequence', ['Effect', 'Affect', 'Effort', 'Excess']],
             ['Not moving', ['Stationary', 'Stationery', 'Sanctuary', 'Statutory']],
@@ -129,12 +131,6 @@ class DatabaseSeeder extends Seeder
 
         $this->command?->info('Strict demo quiz: '.route('quizzes.show', $strict));
         $this->command?->info('Casual demo quiz: '.route('quizzes.show', $casual));
-    }
-
-    /** updateOrCreate keeps the same account (and its quizzes and stats) on a rerun, only renaming it. */
-    private function creator(string $googleId, string $name, string $email): User
-    {
-        return User::query()->updateOrCreate(['email' => $email], ['google_id' => $googleId, 'name' => $name]);
     }
 
     /**
