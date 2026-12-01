@@ -1,6 +1,8 @@
 # Vocab Rush
 
-A gamified vocabulary quiz app: timed, sudden-death, multiple-choice quizzes that anyone can play, plus a Creator Studio for signed-in users. Built from the spec in [`docs/quiz-prd-v2.pdf`](docs/quiz-prd-v2.pdf). Where the spec left something open, the choice is recorded in [`docs/spec-decisions.md`](docs/spec-decisions.md).
+[![tests](https://github.com/sunnakh/vocab-rush/actions/workflows/tests.yml/badge.svg)](https://github.com/sunnakh/vocab-rush/actions/workflows/tests.yml)
+
+A gamified vocabulary quiz app: timed, sudden-death, multiple-choice quizzes that anyone can play, plus a Creator Studio for signed-in users. Built from the spec in [`docs/quiz-prd-v2.pdf`](docs/quiz-prd-v2.pdf). Where the spec left something open, the choice is recorded in [`docs/spec-decisions.md`](docs/spec-decisions.md), and [`docs/prd-coverage.md`](docs/prd-coverage.md) maps every PRD section to its code and tests.
 
 **Live demo:** <https://vocab-rush-d02a32ccacec.herokuapp.com>. Play as a guest, or sign in with Google to use the Creator Studio. The walkthrough below works the same there as on localhost.
 
